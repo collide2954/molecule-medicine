@@ -2225,7 +2225,7 @@ const renderSources = () => {
     `. Cite as: Molecule/Medicine in Numbers, snapshot of ${when}. ${SITE}`);
   fill('#foot',
     h('p', {}, 'Not an official FDA, EMA, NIH, EMBL-EBI or WHO site.'),
-    h('p', { class: 'made' }, 'Made by a person, with help from AI tools. Every line, chart and figure was reviewed before publishing. The numbers update on their own every Sunday.'));
+    h('p', { class: 'made' }, 'Made by a person, with help from AI tools. The numbers update on their own every Sunday.'));
 };
 
 const SEARCHABLE = ['#source-list li', '.prose li', '.fig details.data tbody tr'];
