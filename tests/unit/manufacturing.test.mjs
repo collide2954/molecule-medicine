@@ -113,7 +113,7 @@ const page = `
 <table><thead><tr><th>Nitrosamine Name</th><th>Source</th><th>Recommended Interim AI Limit (ng/day)</th><th>Recommended Interim Control Limit (ppm)</th><th>Estimated Duration***</th></tr></thead>
 <tbody><tr><td>N-nitroso-sertraline</td><td>Sertraline</td><td>600 ng/day</td><td>3 ppm</td><td>8/1/2027</td></tr></tbody></table>`;
 
-test('nitrosamineLimits reads FDA’s acceptable intake tables: CPCA categories, surrogate-based limits and interim limits', () => {
+test("nitrosamineLimits reads FDA's acceptable intake tables: CPCA categories, surrogate-based limits and interim limits", () => {
   assert.deepEqual(nitrosamineLimits(page), {
     limits: [
       {
@@ -162,7 +162,7 @@ test('shortageRecords and shortageSummary fold FDA shortage presentations into d
   assert.equal(s.drugs.length, 3);
 });
 
-test('iidLink finds the newest Inactive Ingredient Database download on FDA’s page', () => {
+test("iidLink finds the newest Inactive Ingredient Database download on FDA's page", () => {
   const html = '<a href="https://www.fda.gov/drugs/x">self</a><a href="/media/195788/download?attachment">Q4</a><a href="/media/193784/download?attachment">Q3</a>';
   assert.equal(iidLink(html), 'https://www.fda.gov/media/195788/download?attachment');
 });

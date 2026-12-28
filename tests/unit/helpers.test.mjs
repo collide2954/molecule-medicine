@@ -50,7 +50,7 @@ test('labelStep spaces axis labels to fit the width', () => {
 
 test('lenses read from the URL and filter sections', () => {
   assert.deepEqual(LENSES.map((l) => l.id), ['all', 'basic', 'clinical', 'safety', 'genomics']);
-  assert.ok(LENSES.every((l) => l.label && l.hint));
+  assert.ok(LENSES.every((l) => l.label));
   assert.equal(readLens('?lens=safety'), 'safety');
   assert.equal(readLens('?lens=bogus'), 'all');
   assert.equal(readLens(''), 'all');

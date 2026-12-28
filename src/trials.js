@@ -120,8 +120,8 @@ export const trialFindings = (snap) => {
   const top = ATTRITION.groups[0];
   const onc = ATTRITION.groups.find((g) => g.label === 'Oncology');
   return {
-    registry: `ClinicalTrials.gov holds ${exact(t.total)} studies; ${exact(t.drug)} are interventional trials of drugs or biologics`,
-    design: `${pct(at('p3', 'randomized'))} of phase 3 drug trials are randomized and ${pct(at('p3', 'blinded'))} double-blind or more; ${pct(at('p1', 'healthy'))} of phase 1 trials accept healthy volunteers`,
+    registry: `ClinicalTrials.gov holds ${exact(t.total)} studies. ${exact(t.drug)} are interventional trials of drugs or biologics`,
+    design: `${pct(at('p3', 'randomized'))} of phase 3 drug trials are randomized and ${pct(at('p3', 'blinded'))} double-blind or more. ${pct(at('p1', 'healthy'))} of phase 1 trials accept healthy volunteers`,
     reporting: `Of ${exact(pooled.n)} FDA-regulated drug trials finished in ${snap.reporting.from.slice(0, 4)} to ${snap.reporting.to.slice(0, 4)} without a delay certificate, ${pct(pooled.at12)} submitted results within a year`,
     attrition: `Wong et al. estimate ${ATTRITION.overall.p1a}% of drug programs in phase 1 reach approval, from ${onc.p1a}% in oncology to ${top.p1a}% for ${top.label.toLowerCase()}`,
     psychedelics: trend(snap),

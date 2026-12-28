@@ -91,24 +91,24 @@ export const elementGrid = () => ({
 
 const recallsFinding = (snap) => {
   const top = recallCauses(snap)[0];
-  return `openFDA lists ${exact(snap.recalls.total)} recalled drug products since ${snap.recalls.years[0]}; ${pct(top.share)} were recalled for ${top.label}`;
+  return `openFDA lists ${exact(snap.recalls.total)} recalled drug products since ${snap.recalls.years[0]}. Of those, ${pct(top.share)} were recalled for ${top.label}`;
 };
 
 const nitrosaminesFinding = (snap) => {
   const n = snap.nitrosamines;
   const first = Math.min(...Object.keys(n.recalls.byYear).map(Number));
-  return `${exact(n.recalls.total)} drug recalls since ${first} cite nitrosamines; FDA sets acceptable intakes for ${exact(n.limits.length)} drug-specific nitrosamines`;
+  return `${exact(n.recalls.total)} drug recalls since ${first} cite nitrosamines. FDA sets acceptable intakes for ${exact(n.limits.length)} drug-specific nitrosamines`;
 };
 
 const shortagesFinding = (snap) => {
   const v = shortageView(snap);
-  return `${exact(v.current)} drugs are in shortage on FDA’s list, ${exact(v.injectable)} of them injectable, and ${exact(v.discontinuing)} more ${v.discontinuing === 1 ? 'is' : 'are'} being discontinued`;
+  return `${exact(v.current)} drugs are in shortage on FDA's list, ${exact(v.injectable)} of them injectable, and ${exact(v.discontinuing)} more ${v.discontinuing === 1 ? 'is' : 'are'} being discontinued`;
 };
 
 const excipientsFinding = (snap) => {
   const e = snap.excipients;
   const oral = e.routes.find((r) => r.route === 'ORAL')?.ingredients ?? 0;
-  return `FDA’s Inactive Ingredient Database lists ${exact(e.ingredients)} excipients in ${exact(e.rows)} route and dosage form limits; ${exact(oral)} are accepted orally`;
+  return `FDA's Inactive Ingredient Database lists ${exact(e.ingredients)} excipients in ${exact(e.rows)} route and dosage form limits. ${exact(oral)} are accepted by mouth`;
 };
 
 const limitsFinding = () => {

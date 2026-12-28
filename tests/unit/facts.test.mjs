@@ -85,7 +85,7 @@ test('the fixed R&D cost estimates are cited and their medians sit inside their 
   assert.deepEqual([w.dollars, d.dollars], [2018, 2013]);
 });
 
-test('the manufacturing part cites openFDA, FDA’s nitrosamine and excipient pages, ICH Q3C and Q3D and USP', () => {
+test("the manufacturing part cites openFDA, FDA's nitrosamine and excipient pages, ICH Q3C and Q3D and USP", () => {
   for (const key of ['openfdaEnforcement', 'openfdaShortages', 'fdaNitrosamines', 'fdaNdsri', 'fdaIid', 'ichQ3c', 'ichQ3d', 'uspElemental']) assert.equal(SOURCE_TITLES[key]?.[0], 'Manufacturing and quality', key);
 });
 
@@ -115,7 +115,7 @@ test('the fixed ICH Q3D table gives oral, parenteral and inhalation PDEs for 24 
   assert.equal(ELEMENTS.unset.length, 10);
 });
 
-test('the approvals part cites Drugs@FDA, the Orange Book, EMA, FDA’s biosimilar list and FDA’s history of the laws', () => {
+test("the approvals part cites Drugs@FDA, the Orange Book, EMA, FDA's biosimilar list and FDA's history of the laws", () => {
   for (const key of ['drugsAtFdaFiles', 'orangeBookFiles', 'emaData', 'fdaBiosimilars']) assert.equal(SOURCE_TITLES[key]?.[0], 'Regulation', key);
   assert.equal(SOURCE_TITLES.fdaMilestones?.[0], 'History');
 });

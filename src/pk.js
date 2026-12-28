@@ -19,3 +19,5 @@ export const averageSteadyState = ({
 export const accumulation = (ke, tau) => 1 / (1 - Math.exp(-ke * tau));
 
 export const halfLife = (cl, v) => (Math.LN2 * v) / cl;
+
+export const terminalHalfLife = (ka, cl, v) => Math.max(halfLife(cl, v), Math.LN2 / ka);

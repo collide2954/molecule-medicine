@@ -105,16 +105,16 @@ test('systemName names ring systems that carry oxo groups', () => {
 
 test('findings state the molecules part as numbers', () => {
   const f = findings(fixture);
-  assert.equal(f.approved, 'ChEMBL 37 counts 7 approved drugs; 5 are small molecules and 1 an antibody or antibody–drug conjugate');
-  assert.equal(f.druglike, '60% of approved small molecules break none of Lipinski’s four rules; 20% break two or more');
-  assert.equal(f.properties, 'The median small molecule first approved in the 2010s weighs 470 Da; in the 1950s, 280 Da');
+  assert.equal(f.approved, 'ChEMBL 37 counts 7 approved drugs. 5 are small molecules and 1 an antibody or antibody–drug conjugate');
+  assert.equal(f.druglike, "60% of approved small molecules break none of Lipinski's four rules. Another 20% break two or more");
+  assert.equal(f.properties, 'The median small molecule first approved in the 2010s weighs 470 Da. The median of the 1950s weighed 280 Da');
   assert.equal(f.extremes, 'Approved small molecules run from a, 250 Da, to e, 500 Da');
-  assert.equal(f.rings, 'Benzene is in 3 approved small molecules, 60% of those with a structure; piperidine is in 2');
+  assert.equal(f.rings, 'Benzene is in 3 approved small molecules, 60% of those with a structure, and piperidine is in 2');
   assert.equal(f.atoms, 'Fluorine is in 40% of approved small molecules, and in 66.7% of those first approved in the 2010s');
   assert.equal(f.stereo, 'Of small molecules first approved since 2010, 66.7% are single stereoisomers and 0% racemates');
-  assert.equal(f.stems, '4 approved drugs carry a USAN stem; -tinib, tyrosine kinase inhibitors, is the commonest, on 2');
+  assert.equal(f.stems, '4 approved drugs carry a USAN stem. The commonest is -tinib, tyrosine kinase inhibitors, on 2 of them');
   assert.equal(f.flags, 'ChEMBL flags 2 approved drugs with a boxed warning and 1 as withdrawn somewhere');
-  assert.equal(f.atc, 'Antineoplastic and immunomodulating agents is the largest ATC group, with 3 drugs; 2 approved drugs have no ATC code');
+  assert.equal(f.atc, 'Antineoplastic and immunomodulating agents is the largest ATC group, with 3 drugs. 2 approved drugs have no ATC code');
 });
 
 test('the real snapshot gives every finding as plain text without filler words', () => {

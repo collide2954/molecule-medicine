@@ -6,7 +6,7 @@ import {
   OPENFDA, openfdaPage,
 } from '../../src/queries.js';
 
-test('the manufacturing queries page through openFDA recalls and shortages and read FDA’s nitrosamine and inactive ingredient pages', () => {
+test("the manufacturing queries page through openFDA recalls and shortages and read FDA's nitrosamine and inactive ingredient pages", () => {
   assert.equal(OPENFDA, 'https://api.fda.gov/');
   assert.equal(FILES.fdaEnforcement, 'https://api.fda.gov/drug/enforcement.json');
   assert.equal(FILES.fdaShortages, 'https://api.fda.gov/drug/shortages.json');
@@ -18,7 +18,7 @@ test('the manufacturing queries page through openFDA recalls and shortages and r
   assert.match(FILES.iidPage, /^https:\/\/www\.fda\.gov\/drugs\/drug-approvals-and-databases\/inactive-ingredients-database-download$/);
 });
 
-test('the approvals queries fetch the Drugs@FDA and Orange Book data files, EMA’s medicines report and FDA’s biosimilar list', () => {
+test("the approvals queries fetch the Drugs@FDA and Orange Book data files, EMA's medicines report and FDA's biosimilar list", () => {
   assert.equal(FILES.drugsAtFda, 'https://www.fda.gov/media/89850/download?attachment');
   assert.equal(FILES.orangeBook, 'https://www.fda.gov/media/76860/download?attachment');
   assert.equal(FILES.emaMedicines, 'https://www.ema.europa.eu/en/documents/report/medicines-output-medicines-report_en.xlsx');

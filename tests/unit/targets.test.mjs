@@ -133,7 +133,7 @@ test('approvedAffinities lists approved ligands at their human primary targets w
   ]);
 });
 
-test('targetClass takes the deepest class path among a target’s components and names its family', () => {
+test("targetClass takes the deepest class path among a target's components and names its family", () => {
   const tree = classTree(CLASSES);
   assert.deepEqual(targetClass([1, 3], tree, 'PROTEIN COMPLEX'), { family: 'Kinase', path: ['Enzyme', 'Kinase', 'Protein kinase'] });
   assert.deepEqual(targetClass([5], tree, 'SINGLE PROTEIN'), { family: 'GPCR', path: ['Membrane receptor', 'Family A G protein-coupled receptor'] });

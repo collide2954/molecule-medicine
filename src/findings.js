@@ -149,20 +149,20 @@ const approved = (snap) => {
   const types = count(snap.drugs, (d) => d.type);
   const antibodies = (types.get('Antibody') ?? 0) + (types.get('Antibody drug conjugate') ?? 0);
   const noun = antibodies === 1 ? 'an antibody or antibody–drug conjugate' : 'antibodies or antibody–drug conjugates';
-  return `${release(snap)} counts ${exact(snap.drugs.length)} approved drugs; ${exact(types.get('Small molecule') ?? 0)} are small molecules and ${exact(antibodies)} ${noun}`;
+  return `${release(snap)} counts ${exact(snap.drugs.length)} approved drugs. ${exact(types.get('Small molecule') ?? 0)} are small molecules and ${exact(antibodies)} ${noun}`;
 };
 
 const druglike = (snap) => {
   const list = smallMolecules(snap).filter((d) => d.p && d.p.ro5 !== null);
   const none = list.filter((d) => d.p.ro5 === 0).length;
   const two = list.filter((d) => d.p.ro5 >= 2).length;
-  return `${pct(none / list.length)} of approved small molecules break none of Lipinski’s four rules; ${pct(two / list.length)} break two or more`;
+  return `${pct(none / list.length)} of approved small molecules break none of Lipinski's four rules. Another ${pct(two / list.length)} break two or more`;
 };
 
 const properties = (snap) => {
   const rows = complete(snap, propertyByDecade(snap, 'mw'));
   const [first, last] = [rows[0], rows.at(-1)];
-  return `The median small molecule first approved in the ${last.decade}s weighs ${exact(last.summary.median)} Da; in the ${first.decade}s, ${exact(first.summary.median)} Da`;
+  return `The median small molecule first approved in the ${last.decade}s weighs ${exact(last.summary.median)} Da. The median of the ${first.decade}s weighed ${exact(first.summary.median)} Da`;
 };
 
 const extremes = (snap) => {
@@ -173,7 +173,7 @@ const extremes = (snap) => {
 
 const ringsFinding = (snap) => {
   const [top, next] = ringCounts(snap);
-  return `${capital(top.name)} is in ${exact(top.n)} approved small molecules, ${pct(top.n / described(snap).length)} of those with a structure; ${next.name} is in ${exact(next.n)}`;
+  return `${capital(top.name)} is in ${exact(top.n)} approved small molecules, ${pct(top.n / described(snap).length)} of those with a structure, and ${next.name} is in ${exact(next.n)}`;
 };
 
 const atoms = (snap) => {
@@ -191,7 +191,7 @@ const stereo = (snap) => {
 const stems = (snap) => {
   const [top] = stemCounts(snap);
   const total = snap.drugs.filter((d) => d.stem).length;
-  return `${exact(total)} approved drugs carry a USAN stem; ${top.stem}, ${top.definition.split(':')[0]}, is the commonest, on ${exact(top.n)}`;
+  return `${exact(total)} approved drugs carry a USAN stem. The commonest is ${top.stem}, ${top.definition.split(':')[0]}, on ${exact(top.n)} of them`;
 };
 
 const flags = (snap) => {
@@ -202,7 +202,7 @@ const flags = (snap) => {
 const atc = (snap) => {
   const [top] = atcGroups(snap);
   const none = snap.drugs.filter((d) => !d.atc.length).length;
-  return `${capital(soften(top.name))} is the largest ATC group, with ${exact(top.n)} drugs; ${exact(none)} approved drugs have no ATC code`;
+  return `${capital(soften(top.name))} is the largest ATC group, with ${exact(top.n)} drugs. ${exact(none)} approved drugs have no ATC code`;
 };
 
 export const findings = (snap) => ({

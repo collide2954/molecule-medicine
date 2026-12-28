@@ -108,14 +108,14 @@ test('kinomeGroups finds the runs of each kinome group and kinomeOrder ranks inh
 
 test('targetFindings state the targets part as numbers', () => {
   const f = targetFindings(snap);
-  assert.equal(f.classes, 'Approved drugs act on 5 ChEMBL targets; 2 drugs act on a GPCR and 2 on an enzyme');
-  assert.equal(f.actions, '42.9% of approved drug–target pairs are inhibitors; 28.6% antagonists and 14.3% binding agents');
-  assert.equal(f.drugged, 'The histamine H1 receptor is the target of 2 approved drugs, the most; 3 of 5 targets have one');
-  assert.equal(f.network, '7 drug–target links join 5 approved drugs to 5 targets; 60% of those drugs have one target');
-  assert.equal(f.gtopdb, 'GtoPdb 2026.3.1 lists 35 targets; 10 have an approved drug among their human ligands');
-  assert.equal(f.orphans, 'GtoPdb counts 2 orphan GPCRs, with no confirmed endogenous ligand; 6 of 10 endogenous ligands are peptides');
+  assert.equal(f.classes, 'Approved drugs act on 5 ChEMBL targets. 2 drugs act on a GPCR and 2 on an enzyme');
+  assert.equal(f.actions, '42.9% of approved drug–target pairs are inhibitors. Another 28.6% are antagonists and 14.3% are binding agents');
+  assert.equal(f.drugged, 'The histamine H1 receptor is the target of more approved drugs than any other, 2. 3 of 5 targets have a single drug');
+  assert.equal(f.network, '7 drug–target links join 5 approved drugs to 5 targets. 60% of those drugs have a single target');
+  assert.equal(f.gtopdb, 'GtoPdb 2026.3.1 lists 35 targets. 10 have an approved drug among their human ligands');
+  assert.equal(f.orphans, 'GtoPdb counts 2 orphan GPCRs, which have no confirmed endogenous ligand. Of 10 endogenous ligands, 6 are peptides');
   assert.equal(f.enzymes, 'Kinases carry the most approved drugs of any enzyme class, 2, across 1 target');
-  assert.equal(f.genetics, '70% of genes for approved-drug targets have a pathogenic or likely pathogenic ClinVar variant; 40% of all protein-coding genes do');
-  assert.equal(f.kinome, 'In Davis 2011, staurosporine binds 4 of 4 wild-type kinases with Kd below 3 µM; imatinib binds 1');
-  assert.equal(f.structures, 'The PDB holds 1,000 experimental structures; electron microscopy solved 31.7% of those released in 2025');
+  assert.equal(f.genetics, '70% of genes for approved-drug targets have a pathogenic or likely pathogenic ClinVar variant. 40% of all protein-coding genes do');
+  assert.equal(f.kinome, 'In Davis 2011, staurosporine binds 4 of 4 wild-type kinases with Kd below 3 µM, and imatinib binds 1');
+  assert.equal(f.structures, 'The PDB holds 1,000 experimental structures. Electron microscopy solved 31.7% of those released in 2025');
 });

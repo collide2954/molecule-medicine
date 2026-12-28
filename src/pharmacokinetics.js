@@ -65,14 +65,14 @@ const ddiFinding = (snap) => {
   const sensitive = rows.filter((r) => has(r, '3A', 'substrate', 'sensitive')).length;
   const first = strong === 1 ? '1 is a strong CYP3A inhibitor' : `${exact(strong)} are strong CYP3A inhibitors`;
   const second = sensitive === 1 ? '1 a sensitive CYP3A substrate' : `${exact(sensitive)} sensitive CYP3A substrates`;
-  return `FDA names ${exact(rows.length)} drugs and foods in clinical CYP or transporter interactions; ${first}, ${second}`;
+  return `FDA names ${exact(rows.length)} drugs and foods in clinical CYP or transporter interactions. ${first}, ${second}`;
 };
 
 const cipaFinding = (snap) => {
   const rows = snap.cipa.rows.filter((r) => r.margin.hERG !== null);
   const low = rows.filter((r) => r.risk === 'low').reduce((a, b) => (b.margin.hERG < a.margin.hERG ? b : a));
   const high = rows.filter((r) => r.risk === 'high').reduce((a, b) => (b.margin.hERG > a.margin.hERG ? b : a));
-  return `Of CiPA’s ${exact(snap.cipa.rows.length)} training drugs, ${low.drug} blocks hERG at ${low.margin.hERG} times its free Cmax yet is low risk; ${high.drug} is high risk at ${high.margin.hERG} times`;
+  return `Of CiPA's ${exact(snap.cipa.rows.length)} training drugs, ${low.drug} blocks hERG at ${low.margin.hERG} times its free Cmax and is low risk, while ${high.drug} is high risk at ${high.margin.hERG} times`;
 };
 
 export const pkFindings = (snap) => ({

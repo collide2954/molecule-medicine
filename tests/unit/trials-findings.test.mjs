@@ -64,7 +64,7 @@ test('psychoactiveSeries gives every year in range for one group, zeros included
   assert.equal(psychoactiveSeries(snap, 'cannabinoids', 2014, 2015)[0].trials, 7);
 });
 
-test('attritionForest gives each group’s phase 1 to approval rate with a 95% interval', () => {
+test("attritionForest gives each group's phase 1 to approval rate with a 95% interval", () => {
   const [byGroup, pooled] = attritionForest();
   assert.equal(byGroup.rows.length, ATTRITION.groups.length);
   const onc = byGroup.rows.find((r) => r.key === 'Oncology');
@@ -75,8 +75,8 @@ test('attritionForest gives each group’s phase 1 to approval rate with a 95% i
 
 test('trialFindings state the trials part as numbers', () => {
   const f = trialFindings(snap);
-  assert.equal(f.registry, 'ClinicalTrials.gov holds 1,000 studies; 400 are interventional trials of drugs or biologics');
-  assert.equal(f.design, '80% of phase 3 drug trials are randomized and 50% double-blind or more; 40% of phase 1 trials accept healthy volunteers');
+  assert.equal(f.registry, 'ClinicalTrials.gov holds 1,000 studies. 400 are interventional trials of drugs or biologics');
+  assert.equal(f.design, '80% of phase 3 drug trials are randomized and 50% double-blind or more. 40% of phase 1 trials accept healthy volunteers');
   assert.equal(f.reporting, 'Of 8 FDA-regulated drug trials finished in 2018 to 2021 without a delay certificate, 37.5% submitted results within a year');
   assert.equal(f.attrition, 'Wong et al. estimate 13.8% of drug programs in phase 1 reach approval, from 3.4% in oncology to 33.4% for vaccines');
   assert.equal(f.psychedelics, 'Psilocybin trials starting each year rose from 1 in 2005 to 20 in 2015, and MDMA trials from 2 to 3');

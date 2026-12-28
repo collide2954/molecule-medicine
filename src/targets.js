@@ -208,39 +208,39 @@ const classesFinding = (snap) => {
   const gpcr = familyCounts(snap).find((f) => f.family === 'GPCR')?.drugs ?? 0;
   const fam = familyOf(snap);
   const enzymes = new Set(mechanismsOf(snap).filter((m) => ENZYMES.has(fam(m.target))).map((m) => m.drug)).size;
-  return `Approved drugs act on ${exact(targetsOf(snap).length)} ChEMBL targets; ${exact(gpcr)} drugs act on a GPCR and ${exact(enzymes)} on an enzyme`;
+  return `Approved drugs act on ${exact(targetsOf(snap).length)} ChEMBL targets. ${exact(gpcr)} drugs act on a GPCR and ${exact(enzymes)} on an enzyme`;
 };
 
 const actionsFinding = (snap) => {
   const [a, b, c] = actionCounts(snap);
   const total = mechanismsOf(snap).length;
   const share = (x) => pct(x.pairs / total);
-  return `${share(a)} of approved drug–target pairs are ${plural(lower(a.action))}; ${share(b)} ${plural(lower(b.action))} and ${share(c)} ${plural(lower(c.action))}`;
+  return `${share(a)} of approved drug–target pairs are ${plural(lower(a.action))}. Another ${share(b)} are ${plural(lower(b.action))} and ${share(c)} are ${plural(lower(c.action))}`;
 };
 
 const druggedFinding = (snap) => {
   const [top] = topTargets(snap, 1);
   const single = degreeBins(snap).perTarget[0].n;
-  return `The ${softName(top.name)} is the target of ${exact(top.drugs)} approved drugs, the most; ${exact(single)} of ${exact(targetsOf(snap).length)} targets have one`;
+  return `The ${softName(top.name)} is the target of more approved drugs than any other, ${exact(top.drugs)}. ${exact(single)} of ${exact(targetsOf(snap).length)} targets have a single drug`;
 };
 
 const networkFinding = (snap) => {
   const g = networkGraph(snap);
   const drugs = g.nodes.filter((n) => n.kind === 'drug');
   const one = drugs.filter((n) => n.degree === 1).length;
-  return `${exact(g.edges.length)} drug–target links join ${exact(drugs.length)} approved drugs to ${exact(g.nodes.length - drugs.length)} targets; ${pct(one / drugs.length)} of those drugs have one target`;
+  return `${exact(g.edges.length)} drug–target links join ${exact(drugs.length)} approved drugs to ${exact(g.nodes.length - drugs.length)} targets. ${pct(one / drugs.length)} of those drugs have a single target`;
 };
 
 const gtopdbFinding = (snap) => {
   const rows = gtopdbRows(snap);
   const sum = (key) => rows.reduce((n, r) => n + r[key], 0);
-  return `GtoPdb ${snap.gtopdb.version} lists ${exact(sum('targets'))} targets; ${exact(sum('approved'))} have an approved drug among their human ligands`;
+  return `GtoPdb ${snap.gtopdb.version} lists ${exact(sum('targets'))} targets. ${exact(sum('approved'))} have an approved drug among their human ligands`;
 };
 
 const orphansFinding = (snap) => {
   const endo = snap.gtopdb.endogenous;
   const total = Object.values(endo).reduce((a, b) => a + b, 0);
-  return `GtoPdb counts ${exact(snap.gtopdb.types.gpcr?.orphans ?? 0)} orphan GPCRs, with no confirmed endogenous ligand; ${exact(endo.Peptide ?? 0)} of ${exact(total)} endogenous ligands are peptides`;
+  return `GtoPdb counts ${exact(snap.gtopdb.types.gpcr?.orphans ?? 0)} orphan GPCRs, which have no confirmed endogenous ligand. Of ${exact(total)} endogenous ligands, ${exact(endo.Peptide ?? 0)} are peptides`;
 };
 
 const enzymesFinding = (snap) => {
@@ -250,7 +250,7 @@ const enzymesFinding = (snap) => {
 
 const geneticsFinding = (snap) => {
   const g = snap.genetics;
-  return `${pct(g.targets.pathogenic / g.targets.genes)} of genes for approved-drug targets have a pathogenic or likely pathogenic ClinVar variant; ${pct(g.all.pathogenic / g.all.genes)} of all protein-coding genes do`;
+  return `${pct(g.targets.pathogenic / g.targets.genes)} of genes for approved-drug targets have a pathogenic or likely pathogenic ClinVar variant. ${pct(g.all.pathogenic / g.all.genes)} of all protein-coding genes do`;
 };
 
 const kinomeFinding = (snap) => {
@@ -258,7 +258,7 @@ const kinomeFinding = (snap) => {
   const order = kinomeOrder(snap);
   const [least, most] = [K.inhibitors[order[0]], K.inhibitors[order.at(-1)]];
   const wild = K.kinases.filter((k) => !k.variant).length;
-  return `In Davis 2011, ${lower(most.name)} binds ${exact(most.hits)} of ${exact(wild)} wild-type kinases with Kd below 3 µM; ${lower(least.name)} binds ${exact(least.hits)}`;
+  return `In Davis 2011, ${lower(most.name)} binds ${exact(most.hits)} of ${exact(wild)} wild-type kinases with Kd below 3 µM, and ${lower(least.name)} binds ${exact(least.hits)}`;
 };
 
 export const lastFullYear = (snap) => Number(String(snap.generated).slice(0, 4)) - 1;
@@ -268,7 +268,7 @@ const structuresFinding = (snap) => {
   const year = lastFullYear(snap);
   const i = P.years.indexOf(year);
   const total = Object.values(P.methods).reduce((n, v) => n + v[i], 0);
-  return `The PDB holds ${exact(P.total)} experimental structures; electron microscopy solved ${pct(P.methods['Electron microscopy'][i] / total)} of those released in ${year}`;
+  return `The PDB holds ${exact(P.total)} experimental structures. Electron microscopy solved ${pct(P.methods['Electron microscopy'][i] / total)} of those released in ${year}`;
 };
 
 export const targetFindings = (snap) => ({

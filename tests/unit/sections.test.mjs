@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runSections, diffCounts, toModule } from '../../scripts/sections.mjs';
+import { pickSections, runSections, diffCounts, toModule } from '../../scripts/sections.mjs';
 
 test('toModule writes one top-level key per line and one record per line of each top-level list', () => {
   const text = toModule({ generated: '2026-11-08', drugs: [{ id: 'CHEMBL25', p: { mw: 180.16 } }, { id: 'CHEMBL3' }], chembl: { release: 'ChEMBL_37', counts: [1, 2] } });
@@ -35,11 +35,26 @@ test('a failing section keeps last week\'s values and date and is listed', async
   const out = await runSections({
     chembl: async () => { throw new Error('HTTP 503'); },
     faers: async () => 'ok',
-  }, { now: NOW, previous, log: quiet });
+  }, { now: NOW, previous, log: quiet, alert: quiet });
   assert.deepEqual(out.chembl, { n: 0 });
   assert.equal(out.asOf.chembl, '2026-11-01T06:17:00.000Z');
   assert.equal(out.faers, 'ok');
   assert.deepEqual(out.failed, [{ section: 'chembl', error: 'HTTP 503' }]);
+});
+
+test('a failing section raises a warning that names the section and the date it keeps', async () => {
+  const previous = { generated: '2026-11-01T06:17:00.000Z', asOf: { chembl: '2026-10-25T06:17:00.000Z' }, chembl: { n: 0 } };
+  const alerts = [];
+  await runSections({ chembl: async () => { throw new Error('HTTP 503'); } }, {
+    now: NOW, previous, log: quiet, alert: (message) => alerts.push(message),
+  });
+  assert.deepEqual(alerts, ['chembl failed and keeps its values from 2026-10-25T06:17:00.000Z. HTTP 503']);
+});
+
+test('pickSections passes the names it knows and refuses a name it does not', () => {
+  assert.deepEqual(pickSections({ a: 1, b: 2 }, ['b']), ['b']);
+  assert.deepEqual(pickSections({ a: 1, b: 2 }, []), []);
+  assert.throws(() => pickSections({ a: 1, b: 2 }, ['b', 'c']), /Unknown section: c\. The sections are a, b\./);
 });
 
 test('a failing section with nothing to fall back on throws', async () => {
@@ -49,7 +64,7 @@ test('a failing section with nothing to fall back on throws', async () => {
 test('named sections rebuild alone and the rest carry over', async () => {
   const previous = { generated: '2026-11-01T06:17:00.000Z', asOf: { a: '2026-11-01T06:17:00.000Z', b: '2026-10-25T06:17:00.000Z' }, a: 1, b: 2 };
   let builtA = false;
-  const out = await runSections({ a: async () => { builtA = true; return 10; }, b: async () => 20 }, { now: NOW, previous, only: ['b'], log: quiet });
+  const out = await runSections({ a: async () => { builtA = true; return 10; }, b: async () => 20 }, { now: NOW, previous, only: ['b'], log: quiet, alert: quiet });
   assert.equal(builtA, false);
   assert.equal(out.a, 1);
   assert.equal(out.b, 20);

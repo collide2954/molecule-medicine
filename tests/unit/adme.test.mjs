@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ddiRows, cipaRows, perDrugMedians } from '../../scripts/adme.mjs';
 import {
-  oralConcentration, repeatedDoses, averageSteadyState, accumulation, halfLife,
+  oralConcentration, repeatedDoses, averageSteadyState, accumulation, halfLife, terminalHalfLife,
 } from '../../src/pk.js';
 
 const HEAD = ['Drug or Other Substance', 'CYP Strg INH', 'CYP Mod INH', 'CYP WK INH', 'CYP Strg IND', 'CYP Mod IND', 'CYP WK IND', 'CYP SENS SUB', 'CYP Mod SENS SUB', 'TRNSP INH', 'TRNSP SUB'];
@@ -15,13 +15,13 @@ ${row('midazolam', '', '', '', '', '', '', '3A sensitive substrate', '', '', '')
 ${row('atorvastatin', '', '', '', '', '', '', '', '3A moderate substrate', '', 'OATP1B1; OATP1B3 substrate')}
 ${row('ritonavir14, 15,', '3A strong inhibitor', '', '', '', '', '', '', '', '', '')}
 ${row('Pirtobrutinib', '', '', '', '', '', '', '', '', 'P-gp inhibitor', '')}
-${row('St. John’s wort', '', '', '', '3A strong inducer', '', '', '', '', '', '')}
+${row("St. John's wort", '', '', '', '3A strong inducer', '', '', '', '', '', '')}
 </table><table><tr><th>Potency Category</th><th>Definitions</th></tr>${row('Strong Inhibitor', 'x')}</table>`;
 
 test('ddiRows reads the FDA interaction table into drugs, systems, roles and strengths', () => {
   const rows = ddiRows(HTML);
   assert.equal(rows.length, 8);
-  assert.deepEqual(rows.slice(5).map((r) => r.drug), ['ritonavir', 'pirtobrutinib', 'St. John’s wort']);
+  assert.deepEqual(rows.slice(5).map((r) => r.drug), ['ritonavir', 'pirtobrutinib', "St. John's wort"]);
   assert.deepEqual(rows[0], {
     drug: 'clarithromycin',
     links: [
@@ -75,4 +75,9 @@ test('the one-compartment oral model gives concentrations, steady state, accumul
   }), 1);
   assert.equal(r4(accumulation(0.1, 12)), r4(1 / (1 - Math.exp(-1.2))));
   assert.equal(r4(halfLife(1, 10)), r4(Math.LN2 * 10));
+});
+
+test('the terminal half-life follows the slower of absorption and elimination', () => {
+  assert.equal(r4(terminalHalfLife(1, 1, 10)), r4(Math.LN2 * 10));
+  assert.equal(r4(terminalHalfLife(0.2, 50, 5)), r4(Math.LN2 / 0.2));
 });

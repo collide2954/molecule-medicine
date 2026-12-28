@@ -4,38 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Molecule/Medicine in Numbers</title>
-<meta name="description" content="Pharmacology counted: approved drugs and their chemistry, targets, potency, pharmacokinetics, trials, manufacturing, approvals, labels, use, safety and pharmacogenomics, from ChEMBL, FDA, CMS, CDC, NIH and CPIC files. Rebuilt weekly.">
+<meta name="description" content="Counts of approved drugs, their targets, measured potencies, pharmacokinetics, trials, manufacturing and approvals, from the public files of ChEMBL, the Guide to Pharmacology, the PDB, ClinicalTrials.gov, FDA and EMA, updated every Sunday.">
 <meta name="color-scheme" content="light dark">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Molecule/Medicine in Numbers">
-<meta property="og:description" content="Pharmacology counted: approved drugs and their chemistry, targets, potency, pharmacokinetics, trials, manufacturing, approvals, labels, use, safety and pharmacogenomics, from ChEMBL, FDA, CMS, CDC, NIH and CPIC files. Rebuilt weekly.">
+<meta property="og:description" content="Counts of approved drugs, their targets, measured potencies, pharmacokinetics, trials, manufacturing and approvals, from the public files of ChEMBL, the Guide to Pharmacology, the PDB, ClinicalTrials.gov, FDA and EMA, updated every Sunday.">
 <meta property="og:url" content="https://collide2954.github.io/molecule-medicine/">
 <meta property="og:image" content="https://collide2954.github.io/molecule-medicine/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Molecule/Medicine in Numbers: drugs from molecule to clinic, counted">
+<meta property="og:image:alt" content="The page Molecule/Medicine in Numbers, with its totals and the start of the approved drugs section">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f4f1ea'/%3E%3Crect x='4' y='11' width='24' height='10' rx='5' fill='%231a1a1a'/%3E%3Cpath d='M16 11h7a5 5 0 0 1 0 10h-7z' fill='%23d93a1f'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&amp;family=Schibsted+Grotesk:wght@400;500;700&amp;display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffffff'/%3E%3Crect x='4' y='11' width='24' height='10' rx='5' fill='%231a1a1a'/%3E%3Cpath d='M16 11h7a5 5 0 0 1 0 10h-7z' fill='%23c8321c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="src/styles.css">
-<script type="module" src="src/app.js"></script>
+<link rel="modulepreload" href="src/app.js">
+<link rel="modulepreload" href="src/snapshot.js">
+<script type="module" src="src/boot.js"></script>
 </head>
 <body>
 <header class="masthead">
   <div class="wrap mast">
-    <a class="wordmark" href="./">MOLECULE<i>/</i>MEDICINE <em>in numbers</em></a>
+    <h1 class="wordmark"><a href="./">Molecule/Medicine in Numbers</a></h1>
     <p class="dateline" id="stamp"></p>
     <div class="controls">
-      <label class="filter"><span class="sr">Filter lists on this page</span><input id="q" type="search" placeholder="Filter: imatinib, -tinib, CYP2D6" autocomplete="off"></label>
-      <button id="theme" type="button" class="textbtn" aria-label="Toggle dark mode">Dark</button>
+      <label class="filter"><span class="sr">Filter lists on this page</span><input id="q" type="search" placeholder="Filter by drug, target or word" autocomplete="off"></label>
     </div>
   </div>
   <div class="wrap lensbar">
-    <span class="readas">Read as</span>
-    <div class="lenses" id="lenses" role="group" aria-label="Lens"></div>
-    <p class="lens-hint" id="lens-hint"></p>
+    <div class="lenses" id="lenses" role="group" aria-label="Show sections for"></div>
   </div>
 </header>
 
@@ -43,56 +39,58 @@
   <div class="wrap" id="jump"></div>
 </nav>
 
-<main>
-  <section class="lede wrap" id="lede" aria-label="Headline numbers">
-    <p class="kicker">Pharmacology, counted</p>
-    <h1><span class="hero" data-hero="activities">0</span> <span class="hero-unit">measured activities of molecules on their targets in ChEMBL</span></h1>
-    <p class="standfirst" id="lede-text"></p>
-    <dl class="ticker" id="ticker"></dl>
+<main aria-busy="true">
+  <section class="lede wrap" id="lede" aria-label="Totals">
+    <p class="standfirst">Counts of approved drugs, their targets, measured potencies, pharmacokinetics, trials, manufacturing and approvals, from the public files of ChEMBL, the Guide to Pharmacology, the PDB, ClinicalTrials.gov, FDA and EMA, rebuilt every Sunday.</p>
+    <dl class="ticker" id="ticker">
+      <div><dt>Measured activities in ChEMBL</dt><dd data-stat="activities"></dd></div>
+      <div><dt>Distinct compounds</dt><dd data-stat="compounds"></dd></div>
+      <div><dt>Targets in ChEMBL</dt><dd data-stat="targets"></dd></div>
+      <div><dt>Approved drugs</dt><dd data-stat="drugs"></dd></div>
+      <div><dt>Small molecules</dt><dd data-stat="small"></dd></div>
+      <div><dt>Antibodies and ADCs</dt><dd data-stat="antibodies"></dd></div>
+      <div><dt>With a boxed warning</dt><dd data-stat="boxed"></dd></div>
+      <div><dt>ATC chemical substances</dt><dd data-stat="atc"></dd></div>
+    </dl>
   </section>
 
-  <aside class="readme wrap" id="readme" aria-labelledby="readme-title">
-    <h2 class="readme-title" id="readme-title">How to read these numbers</h2>
-    <ul>
-      <li><b>Rebuilt weekly.</b> Every count comes from the files and APIs that ChEMBL, FDA, CMS, CDC, NIH and CPIC publish, pulled every Sunday. A source that fails keeps last week’s numbers and its own date. Tap a mark for its numbers.</li>
-      <li><b>Two meanings of approved.</b> Chemistry and targets count the drugs ChEMBL lists at maximum phase 4, approved somewhere, one entry per parent compound with its salts folded in. Regulatory history counts FDA novel approvals. Each caption says which.</li>
-      <li><b>First approval dates.</b> ChEMBL dates a drug by the earliest approval it records, so medicines older than modern registration, such as aspirin and morphine, carry later years than their first use.</li>
-      <li><b>Drugs, targets and pairs.</b> A drug that acts on three targets makes three drug–target pairs. The targets part counts drugs, targets or pairs, and each caption says which.</li>
-      <li><b>Trials are registry records.</b> A trial counts once however many countries it runs in, planned trials count alongside finished ones, and phases are as the sponsor registered them.</li>
-      <li><b>Potency and concentration.</b> Affinities are plotted as pKi, pIC50 or pEC50, minus the log of the molar value, with nanomolar in the popups; plasma levels are in ng/mL.</li>
-      <li><b>Log scales.</b> Charts that span several orders of magnitude say log scale in their caption.</li>
-      <li><b>Every figure’s numbers.</b> Each caption ends with a table and a CSV of exactly what is drawn.</li>
-    </ul>
-  </aside>
+  <div class="skeleton wrap" id="skeleton" role="status">
+    <span class="sr">Loading</span>
+    <i class="sk-chapter"></i>
+    <i class="sk-title"></i>
+    <i class="sk-line"></i>
+    <i class="sk-line"></i>
+    <i class="sk-chart"></i>
+  </div>
+
+  <p class="wrap failed" id="none" role="status" hidden>No matches</p>
 
   <div class="chapter wrap" id="ch-molecules" data-chapter="molecules">
-    <p class="chapter-no">Part 1</p>
     <h2 class="chapter-title">Molecules</h2>
-    <p class="chapter-dek">What the approved drugs are: their types, how drug-like and how large, the rings and atoms they are built from, their handedness, names, flags and therapeutic classes, read from ChEMBL’s records and structures.</p>
   </div>
 
   <section class="story wrap" id="approved" data-lens="basic clinical" data-nav="Approved drugs">
-    <header class="head"><p class="label">Approved drugs</p><h2 data-finding="approved">Approved drugs</h2><p class="dek" id="approved-dek"></p></header>
+    <header class="head"><h2>Approved drugs</h2><p class="dek"><span data-finding="approved"></span> <span id="approved-dek"></span></p></header>
     <figure class="fig narrow">
       <div class="chart" id="types-chart"></div>
-      <figcaption>Approved drugs by molecule type, one entry per parent compound with its salts folded in; each square is 1%. Types under 0.5% are grouped as other. Source: ChEMBL, maximum phase 4.</figcaption>
+      <figcaption>Approved drugs by molecule type, one entry per parent compound with its salts folded in. Each square is 1%. Types under 0.5% are grouped as other. Source: ChEMBL, maximum phase 4.</figcaption>
     </figure>
     <figure class="fig">
       <div class="chart" id="approvals-chart"></div>
-      <figcaption>Approved drugs by the year of first approval ChEMBL records, cumulative, by kind. The step at 1982 is a dating artefact: Drugs@FDA gives applications approved before 1 January 1982 that date, and ChEMBL inherits it. Drugs ChEMBL gives no year are left out. Source: ChEMBL.</figcaption>
+      <figcaption>Approved drugs by the year of first approval ChEMBL records, cumulative, by kind. The step at 1982 is a dating artifact. Drugs@FDA dates every application approved before 1 January 1982 to that day, and ChEMBL inherits those dates. Drugs with no year in ChEMBL are left out. Source: ChEMBL.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="druglike" data-lens="basic" data-nav="Drug-likeness">
-    <header class="head"><p class="label">Drug-likeness</p><h2 data-finding="druglike">Drug-likeness</h2><p class="dek" id="druglike-dek"></p></header>
+    <header class="head"><h2>Drug-likeness</h2><p class="dek"><span data-finding="druglike"></span> <span id="druglike-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="space-chart"></div>
-      <figcaption>Approved small molecules by molecular weight and ALogP, counted in hexagons, darker for more. The box marks Lipinski’s limits of 500 Da and a calculated logP of 5. Molecules heavier than 1,000 Da or with an ALogP outside −6 to 10 are left out. Source: ChEMBL calculated properties.</figcaption>
+      <figcaption>Approved small molecules by molecular weight and ALogP, counted in hexagons, darker for more. The box marks Lipinski's limits of 500 Da and a calculated logP of 5. Molecules heavier than 1,000 Da or with an ALogP outside −6 to 10 are left out. Source: ChEMBL calculated properties.</figcaption>
     </figure>
     <div class="pair">
       <figure class="fig">
         <div class="chart" id="ro5-chart"></div>
-        <figcaption>Approved small molecules by the number of Lipinski’s four rules they break: more than 5 hydrogen-bond donors, more than 10 acceptors, more than 500 Da, or a calculated logP above 5. Source: ChEMBL.</figcaption>
+        <figcaption>Approved small molecules by the number of Lipinski's four rules they break: more than 5 hydrogen-bond donors, more than 10 acceptors, more than 500 Da, or a calculated logP above 5. Source: ChEMBL.</figcaption>
       </figure>
       <figure class="fig">
         <div class="chart" id="qed-chart"></div>
@@ -102,10 +100,10 @@
   </section>
 
   <section class="story wrap" id="properties" data-lens="basic" data-nav="By decade">
-    <header class="head"><p class="label">Size and shape by decade</p><h2 data-finding="properties">Size and shape by decade</h2><p class="dek" id="properties-dek"></p></header>
+    <header class="head"><h2>Size and shape by decade</h2><p class="dek"><span data-finding="properties"></span> <span id="properties-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="mw-decade-chart"></div>
-      <figcaption>Molecular weight of approved small molecules by decade of first approval as ChEMBL records it. Each box spans the middle half, the line marks the median and the whiskers run from the 5th to the 95th percentile; n is the number of drugs. Decades with few drugs are left out. Source: ChEMBL.</figcaption>
+      <figcaption>Molecular weight of approved small molecules by decade of first approval as ChEMBL records it. Each box spans the middle half, the line marks the median and the whiskers run from the 5th to the 95th percentile. The n is the number of drugs. Decades with few drugs are left out. Source: ChEMBL.</figcaption>
     </figure>
     <div class="trio">
       <figure class="fig">
@@ -124,10 +122,10 @@
   </section>
 
   <section class="story wrap" id="extremes" data-lens="basic" data-nav="Structures">
-    <header class="head"><p class="label">Structures</p><h2 data-finding="extremes">Structures</h2><p class="dek" id="extremes-dek"></p></header>
+    <header class="head"><h2>Structures</h2><p class="dek"><span data-finding="extremes"></span> <span id="extremes-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="landmarks-chart"></div>
-      <figcaption>Twelve landmark small molecules, in the order they were first isolated, reported or used, drawn from ChEMBL’s 2D molfiles: carbon at each unlabelled vertex, hydrogens on carbon implied, wedges and hashes for stereochemistry. Source: ChEMBL structures.</figcaption>
+      <figcaption>Twelve landmark small molecules, in the order they were first isolated, reported or used, drawn from ChEMBL's 2D molfiles, with carbon at each unlabeled vertex, hydrogens on carbon implied, and wedges and hashes for stereochemistry. Source: ChEMBL structures.</figcaption>
     </figure>
     <div class="pair">
       <figure class="fig">
@@ -136,16 +134,16 @@
       </figure>
       <figure class="fig">
         <div class="chart" id="heaviest-chart"></div>
-        <figcaption>The 15 heaviest approved small molecules, in daltons; glycopeptides and cobalamins lead. Source: ChEMBL.</figcaption>
+        <figcaption>The 15 heaviest approved small molecules, in daltons. Glycopeptides and cobalamins lead. Source: ChEMBL.</figcaption>
       </figure>
     </div>
   </section>
 
   <section class="story wrap" id="rings" data-lens="basic" data-nav="Rings">
-    <header class="head"><p class="label">Rings</p><h2 data-finding="rings">Rings</h2><p class="dek" id="rings-dek"></p></header>
+    <header class="head"><h2>Rings</h2><p class="dek"><span data-finding="rings"></span> <span id="rings-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="ring-chart"></div>
-      <figcaption>The 25 commonest rings in approved small molecules, each drug counted once per kind of ring, from the smallest set of smallest rings in each molfile. Aromatic rings are found by counting π electrons; rings without a common name are described by size, heteroatoms and saturation. Source: computed from ChEMBL molfiles.</figcaption>
+      <figcaption>The 25 commonest rings in approved small molecules, each drug counted once per kind of ring, from the smallest set of smallest rings in each molfile. Aromatic rings are found by counting π electrons. Rings without a common name are described by size, heteroatoms and saturation. Source: computed from ChEMBL molfiles.</figcaption>
     </figure>
     <figure class="fig">
       <div class="chart" id="systems-chart"></div>
@@ -153,15 +151,15 @@
     </figure>
     <figure class="fig narrow">
       <div class="chart" id="ring-count-chart"></div>
-      <figcaption>Approved small molecules by number of rings; the last bar holds 10 or more. Source: computed from ChEMBL molfiles.</figcaption>
+      <figcaption>Approved small molecules by number of rings. The last bar holds 10 or more. Source: computed from ChEMBL molfiles.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="atoms" data-lens="basic" data-nav="Atoms">
-    <header class="head"><p class="label">Atoms</p><h2 data-finding="atoms">Atoms</h2><p class="dek" id="atoms-dek"></p></header>
+    <header class="head"><h2>Atoms</h2><p class="dek"><span data-finding="atoms"></span> <span id="atoms-dek"></span></p></header>
     <figure class="fig narrow">
       <div class="chart" id="element-chart"></div>
-      <figcaption>Share of approved small molecules that contain each element at least once, hydrogen aside; the rarest are left out. Source: computed from ChEMBL molfiles.</figcaption>
+      <figcaption>Share of approved small molecules that contain each element at least once, hydrogen aside. The rarest elements are left out. Source: computed from ChEMBL molfiles.</figcaption>
     </figure>
     <div class="pair">
       <figure class="fig">
@@ -170,28 +168,28 @@
       </figure>
       <figure class="fig">
         <div class="chart" id="fsp3-chart"></div>
-        <figcaption>Fraction of carbon atoms with only single bonds (Fsp3), by decade; higher means less flat. Boxes drawn as above. Source: computed from ChEMBL molfiles.</figcaption>
+        <figcaption>Fraction of carbon atoms with only single bonds (Fsp3), by decade. Higher means less flat. Boxes drawn as above. Source: computed from ChEMBL molfiles.</figcaption>
       </figure>
     </div>
   </section>
 
   <section class="story wrap" id="stereo" data-lens="basic" data-nav="Handedness">
-    <header class="head"><p class="label">Handedness</p><h2 data-finding="stereo">Handedness</h2><p class="dek" id="stereo-dek"></p></header>
+    <header class="head"><h2>Handedness</h2><p class="dek"><span data-finding="stereo"></span> <span id="stereo-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="chirality-chart"></div>
-      <figcaption>Approved small molecules by decade of first approval and how ChEMBL records their chirality, as shares of each decade: a racemic mixture, a single stereoisomer, or achiral. Source: ChEMBL.</figcaption>
+      <figcaption>Approved small molecules by decade of first approval and how ChEMBL records their chirality, as shares of each decade. ChEMBL records each drug as a racemic mixture, a single stereoisomer, or achiral. Source: ChEMBL.</figcaption>
     </figure>
     <figure class="fig narrow">
-      <div class="chart" id="stereocentre-chart"></div>
-      <figcaption>Approved small molecules by the number of stereocentres marked in their canonical SMILES; the last bar holds 10 or more. Source: ChEMBL.</figcaption>
+      <div class="chart" id="stereocenter-chart"></div>
+      <figcaption>Approved small molecules by the number of stereocenters marked in their canonical SMILES. The last bar holds 10 or more. Source: ChEMBL.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="stems" data-lens="basic clinical" data-nav="Names">
-    <header class="head"><p class="label">Names</p><h2 data-finding="stems">Names</h2><p class="dek" id="stems-dek"></p></header>
+    <header class="head"><h2>Names</h2><p class="dek"><span data-finding="stems"></span> <span id="stems-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="stem-chart"></div>
-      <figcaption>The 25 USAN stems on the most approved drugs; a drug with combined stems counts toward each. Source: ChEMBL, from the USAN Council’s stem list.</figcaption>
+      <figcaption>The 25 USAN stems on the most approved drugs. A drug with combined stems counts toward each. Source: ChEMBL, from the USAN Council's stem list.</figcaption>
     </figure>
     <figure class="fig">
       <div class="chart" id="stem-years-chart"></div>
@@ -200,15 +198,15 @@
   </section>
 
   <section class="story wrap" id="flags" data-lens="basic clinical safety" data-nav="Flags">
-    <header class="head"><p class="label">Flags</p><h2 data-finding="flags">Flags</h2><p class="dek" id="flags-dek"></p></header>
+    <header class="head"><h2>Flags</h2><p class="dek"><span data-finding="flags"></span> <span id="flags-dek"></span></p></header>
     <div class="pair">
       <figure class="fig">
         <div class="chart" id="flag-chart"></div>
-        <figcaption>Approved drugs by the flags ChEMBL sets: a boxed warning on the US label, a natural product or a derivative of one, a prodrug, first in its class, an orphan designation, and withdrawn in at least one country. A drug can carry several. Source: ChEMBL.</figcaption>
+        <figcaption>Approved drugs by the flags ChEMBL sets. The flags are a boxed warning on the US label, a natural product or a derivative of one, a prodrug, first in its class, an orphan designation, and withdrawn in at least one country. A drug can carry several. Source: ChEMBL.</figcaption>
       </figure>
       <figure class="fig">
         <div class="chart" id="route-chart"></div>
-        <figcaption>Approved drugs by the routes ChEMBL records; a drug can have several. Source: ChEMBL.</figcaption>
+        <figcaption>Approved drugs by the routes ChEMBL records. A drug can have several routes. Source: ChEMBL.</figcaption>
       </figure>
     </div>
     <figure class="fig narrow">
@@ -218,40 +216,38 @@
   </section>
 
   <section class="story wrap" id="atc" data-lens="basic clinical" data-nav="ATC classes">
-    <header class="head"><p class="label">Therapeutic classes</p><h2 data-finding="atc">Therapeutic classes</h2><p class="dek" id="atc-dek"></p></header>
+    <header class="head"><h2>Therapeutic classes</h2><p class="dek"><span data-finding="atc"></span> <span id="atc-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="atc-chart"></div>
-      <figcaption>Approved drugs by ATC anatomical main group; a drug in several groups counts in each. Source: ChEMBL ATC classifications, with the WHO’s names.</figcaption>
+      <figcaption>Approved drugs by ATC anatomical main group. A drug in several groups counts in each. Source: ChEMBL ATC classifications, with the WHO's names.</figcaption>
     </figure>
     <figure class="fig narrow">
       <div class="chart" id="atc3-chart"></div>
-      <figcaption>The 20 ATC pharmacological subgroups, the third level, with the most approved drugs. Source: ChEMBL; WHO ATC/DDD Index.</figcaption>
+      <figcaption>The 20 ATC pharmacological subgroups, the third level, with the most approved drugs. Sources: ChEMBL and the WHO ATC/DDD Index.</figcaption>
     </figure>
   </section>
 
   <div class="chapter wrap" id="ch-targets" data-chapter="targets">
-    <p class="chapter-no">Part 2</p>
     <h2 class="chapter-title">Targets</h2>
-    <p class="chapter-dek">What approved drugs bind and what they do there: the protein classes and families, the actions, the most-drugged targets and the network they form, the receptors, channels and enzymes the Guide to Pharmacology catalogues, the genetics behind targets, one kinase panel measured all against all, and the structures solved.</p>
   </div>
 
   <section class="story wrap" id="classes" data-lens="basic" data-nav="Target classes">
-    <header class="head"><p class="label">Target classes</p><h2 data-finding="classes">Target classes</h2><p class="dek" id="classes-dek"></p></header>
+    <header class="head"><h2>Target classes</h2><p class="dek"><span data-finding="classes"></span> <span id="classes-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="class-chart"></div>
-      <figcaption>Drug–target pairs of approved drugs by ChEMBL protein class, four levels deep: each band’s width is its share of pairs, and a pair counts once at every level of its target’s class. Targets that are not proteins are filed by kind: nucleic acid, ribosome, non-protein molecule, organism or cell. Source: ChEMBL mechanisms of action and protein classification.</figcaption>
+      <figcaption>Drug–target pairs of approved drugs by ChEMBL protein class, four levels deep. Each band's width is its share of pairs, and a pair counts once at every level of its target's class. Targets that are not proteins are filed by kind: nucleic acid, ribosome, non-protein molecule, organism or cell. Source: ChEMBL mechanisms of action and protein classification.</figcaption>
     </figure>
     <figure class="fig narrow">
       <div class="chart" id="family-chart"></div>
-      <figcaption>Approved drugs by the family of their targets, with the number of targets in each; a drug counts once in each family it acts on. Source: ChEMBL.</figcaption>
+      <figcaption>Approved drugs by the family of their targets, with the number of targets in each. A drug counts once in each family it acts on. Source: ChEMBL.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="actions" data-lens="basic clinical" data-nav="Actions">
-    <header class="head"><p class="label">Actions</p><h2 data-finding="actions">Actions</h2><p class="dek" id="actions-dek"></p></header>
+    <header class="head"><h2>Actions</h2><p class="dek"><span data-finding="actions"></span> <span id="actions-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="action-chart"></div>
-      <figcaption>Drug–target pairs by target family and the action ChEMBL records, for the eight commonest actions with all others together; shading is log scale. Source: ChEMBL mechanisms of action.</figcaption>
+      <figcaption>Drug–target pairs by target family and the action ChEMBL records, for the eight commonest actions with all others together. Shading is log scale. Source: ChEMBL mechanisms of action.</figcaption>
     </figure>
     <figure class="fig narrow">
       <div class="chart" id="action-count-chart"></div>
@@ -260,7 +256,7 @@
   </section>
 
   <section class="story wrap" id="drugged" data-lens="basic clinical" data-nav="Most-drugged">
-    <header class="head"><p class="label">The most-drugged targets</p><h2 data-finding="drugged">The most-drugged targets</h2><p class="dek" id="drugged-dek"></p></header>
+    <header class="head"><h2>Drugs per target</h2><p class="dek"><span data-finding="drugged"></span> <span id="drugged-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="drugged-chart"></div>
       <figcaption>The 25 targets with the most approved drugs acting on them as ChEMBL records mechanisms, a drug counted once per target, log scale. Source: ChEMBL.</figcaption>
@@ -278,27 +274,27 @@
   </section>
 
   <section class="story wrap" id="network" data-lens="basic" data-nav="Network">
-    <header class="head"><p class="label">Drug–target network</p><h2 data-finding="network">Drug–target network</h2><p class="dek" id="network-dek"></p></header>
+    <header class="head"><h2>Drug–target network</h2><p class="dek"><span data-finding="network"></span> <span id="network-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="network-chart"></div>
-      <figcaption>Every approved drug with a molecular target in ChEMBL, linked to its targets: grey dots are drugs, coloured dots targets by family, sized by the number of drugs on them. Each connected piece is laid out on its own by a force simulation run when the data were built, and the pieces are packed largest first, after Yıldırım et al. 2007. Source: ChEMBL mechanisms of action.</figcaption>
+      <figcaption>Every approved drug with a molecular target in ChEMBL, linked to its targets. Gray dots are drugs, and colored dots are targets by family, sized by the number of drugs on them. Each connected piece is laid out on its own by a force simulation run when the data were built, and the pieces are packed largest first, after Yıldırım et al. 2007. Source: ChEMBL mechanisms of action.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="gtopdb" data-lens="basic" data-nav="GtoPdb">
-    <header class="head"><p class="label">Guide to Pharmacology</p><h2 data-finding="gtopdb">Guide to Pharmacology</h2><p class="dek" id="gtopdb-dek"></p></header>
+    <header class="head"><h2>Guide to Pharmacology</h2><p class="dek"><span data-finding="gtopdb"></span> <span id="gtopdb-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="gtopdb-chart"></div>
       <figcaption>Targets in the IUPHAR/BPS Guide to PHARMACOLOGY by type, split by whether an approved drug, only other ligands, or no ligand has a curated human interaction. Source: GtoPdb targets, families and interactions.</figcaption>
     </figure>
     <figure class="fig">
       <div class="chart" id="affinity-chart"></div>
-      <figcaption>Affinity of approved drugs at their primary human targets, as the negative log of the molar value, pKi, pKd, pIC50, pEC50, pA2 and pKB pooled, by target type; 9 is 1 nM. Each box spans the middle half, the line marks the median and the whiskers run from the 5th to the 95th percentile. Types with fewer than 10 values are left out. Source: GtoPdb interactions.</figcaption>
+      <figcaption>Affinity of approved drugs at their primary human targets, as the negative log of the molar value, pKi, pKd, pIC50, pEC50, pA2 and pKB pooled, by target type. A value of 9 is 1 nM. Each box spans the middle half, the line marks the median and the whiskers run from the 5th to the 95th percentile. Types with fewer than 10 values are left out. Source: GtoPdb interactions.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="orphans" data-lens="basic genomics" data-nav="Orphans">
-    <header class="head"><p class="label">Orphans and endogenous ligands</p><h2 data-finding="orphans">Orphans and endogenous ligands</h2><p class="dek" id="orphans-dek"></p></header>
+    <header class="head"><h2>Orphans and endogenous ligands</h2><p class="dek"><span data-finding="orphans"></span> <span id="orphans-dek"></span></p></header>
     <div class="pair">
       <figure class="fig">
         <div class="chart" id="orphan-chart"></div>
@@ -312,52 +308,52 @@
   </section>
 
   <section class="story wrap" id="enzymes" data-lens="basic" data-nav="Enzymes and channels">
-    <header class="head"><p class="label">Enzymes, channels and transporters</p><h2 data-finding="enzymes">Enzymes, channels and transporters</h2><p class="dek" id="enzymes-dek"></p></header>
+    <header class="head"><h2>Enzymes, channels and transporters</h2><p class="dek"><span data-finding="enzymes"></span> <span id="enzymes-dek"></span></p></header>
     <figure class="fig narrow">
       <div class="chart" id="enzyme-chart"></div>
-      <figcaption>Approved drugs by enzyme class, ChEMBL’s second level, with the number of enzyme targets in each. Penicillin-binding proteins are classed as proteases. Source: ChEMBL.</figcaption>
+      <figcaption>Approved drugs by enzyme class, ChEMBL's second level, with the number of enzyme targets in each. Penicillin-binding proteins are classed as proteases. Source: ChEMBL.</figcaption>
     </figure>
     <div class="pair">
       <figure class="fig">
         <div class="chart" id="ec-chart"></div>
-        <figcaption>Enzyme targets of approved drugs by top-level EC class; a target with numbers in two classes counts in both. Source: ChEMBL target components.</figcaption>
+        <figcaption>Enzyme targets of approved drugs by top-level EC class. A target with numbers in two classes counts in both. Source: ChEMBL target components.</figcaption>
       </figure>
       <figure class="fig">
         <div class="chart" id="channel-chart"></div>
-        <figcaption>Approved drugs on ion channel and transporter targets by class, ChEMBL’s third level. Source: ChEMBL.</figcaption>
+        <figcaption>Approved drugs on ion channel and transporter targets by class, ChEMBL's third level. Source: ChEMBL.</figcaption>
       </figure>
     </div>
   </section>
 
   <section class="story wrap" id="genetics" data-lens="basic genomics" data-nav="Genetic support">
-    <header class="head"><p class="label">Genetic support</p><h2 data-finding="genetics">Genetic support</h2><p class="dek" id="genetics-dek"></p></header>
+    <header class="head"><h2>Genetic support</h2><p class="dek"><span data-finding="genetics"></span> <span id="genetics-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="rs-chart"></div>
-      <figcaption>Relative success from phase I to launch of drug programmes whose target has human genetic support for the indication, against those without, by source of evidence and by therapy area, with 95% confidence intervals; log scale, and 1 means no difference. Fixed table from Minikel et al. 2024, Nature 629:624, supplementary tables S5 and S28; it is not refreshed weekly.</figcaption>
+      <figcaption>Relative success from phase I to launch of drug programs whose target has human genetic support for the indication, against those without, by source of evidence and by therapy area, with 95% confidence intervals. The scale is logarithmic, and 1 means no difference. Fixed table from Minikel et al. 2024, Nature 629:624, supplementary tables S5 and S28. It does not change weekly.</figcaption>
     </figure>
     <figure class="fig narrow">
       <div class="chart" id="clinvar-chart"></div>
-      <figcaption>Share of genes by the number of pathogenic or likely pathogenic alleles ClinVar reports in them: genes of human single-protein and protein-complex targets of approved drugs, against all HGNC protein-coding genes. Protein families and groups are left out because they list every member. Source: ClinVar gene-specific summary; HGNC.</figcaption>
+      <figcaption>Share of genes by the number of pathogenic or likely pathogenic alleles ClinVar reports in them: genes of human single-protein and protein-complex targets of approved drugs, against all HGNC protein-coding genes. Protein families and groups are left out because they list every member. Sources: the ClinVar gene-specific summary and HGNC.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="kinome" data-lens="basic" data-nav="Kinome">
-    <header class="head"><p class="label">The kinome, all against all</p><h2 data-finding="kinome">The kinome, all against all</h2><p class="dek" id="kinome-dek"></p></header>
+    <header class="head"><h2>The kinome</h2><p class="dek"><span data-finding="kinome"></span> <span id="kinome-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="kinome-chart"></div>
-      <figcaption>Dissociation constants of each kinase inhibitor in Davis et al. 2011 against each kinase construct, darker for tighter binding from pKd 5 to 9 and above; blank means no binding at 10 µM. Columns are grouped by kinome group, rows run from most to least selective, and the bar at the right is S(3 µM), the share of wild-type kinases bound with Kd below 3 µM. Approved drugs are in bold. Source: ChEMBL document CHEMBL1908390.</figcaption>
+      <figcaption>Dissociation constants of each kinase inhibitor in Davis et al. 2011 against each kinase construct, darker for tighter binding from pKd 5 to 9 and above. Blank means no binding at 10 µM. Columns are grouped by kinome group, rows run from most to least selective, and the bar at the right is S(3 µM), the share of wild-type kinases bound with Kd below 3 µM. Approved drugs are in bold. Source: ChEMBL document CHEMBL1908390.</figcaption>
     </figure>
     <figure class="fig">
       <div class="chart" id="selectivity-chart"></div>
-      <figcaption>Two selectivity scores for each inhibitor: S(3 µM), after Karaman et al. 2008, and the Gini coefficient of its affinities, after Graczyk 2007, which is 1 when all binding falls on one kinase. Approved drugs are in colour. Source: computed from Davis et al. 2011 via ChEMBL.</figcaption>
+      <figcaption>Two selectivity scores for each inhibitor, S(3 µM), after Karaman et al. 2008, and the Gini coefficient of its affinities, after Graczyk 2007, which is 1 when all binding falls on one kinase. Approved drugs are in color. Source: computed from Davis et al. 2011 via ChEMBL.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="structures" data-lens="basic" data-nav="Structures">
-    <header class="head"><p class="label">Structural pharmacology</p><h2 data-finding="structures">Structural pharmacology</h2><p class="dek" id="structures-dek"></p></header>
+    <header class="head"><h2>Structural pharmacology</h2><p class="dek"><span data-finding="structures"></span> <span id="structures-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="pdb-chart"></div>
-      <figcaption>Experimental structures the Protein Data Bank released each year, by method; the last year is the year to date. Source: RCSB PDB search API.</figcaption>
+      <figcaption>Experimental structures the Protein Data Bank released each year, by method. The last year is the year to date. Source: RCSB PDB search API.</figcaption>
     </figure>
     <div class="pair">
       <figure class="fig">
@@ -366,22 +362,20 @@
       </figure>
       <figure class="fig">
         <div class="chart" id="gpcr-years-chart"></div>
-        <figcaption>GPCR structures by year of publication and method; the last year is the year to date. Source: GPCRdb.</figcaption>
+        <figcaption>GPCR structures by year of publication and method. The last year is the year to date. Source: GPCRdb.</figcaption>
       </figure>
     </div>
   </section>
 
   <div class="chapter wrap" id="ch-bioactivity" data-chapter="bioactivity">
-    <p class="chapter-no">Part 3</p>
     <h2 class="chapter-title">Bioactivity</h2>
-    <p class="chapter-dek">What the measurements are and how far to trust them: the activity record in ChEMBL, potency by kind of assay, ligand and lipophilic efficiency, two kinase assays measured against each other, binding kinetics, receptor theory to play with, and drug pairs screened in combination.</p>
   </div>
 
   <section class="story wrap" id="record" data-lens="basic" data-nav="Measurement record">
-    <header class="head"><p class="label">The measurement record</p><h2 data-finding="record">The measurement record</h2><p class="dek" id="record-dek"></p></header>
+    <header class="head"><h2>Activity records</h2><p class="dek"><span data-finding="record"></span> <span id="record-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="type-chart"></div>
-      <figcaption>Activity records in ChEMBL by their standard type, the 20 commonest, log scale; types with no values attached are highlighted. Source: ChEMBL activity search index.</figcaption>
+      <figcaption>Activity records in ChEMBL by their standard type, the 20 commonest, log scale. Types with no values attached are highlighted. Source: ChEMBL activity search index.</figcaption>
     </figure>
     <figure class="fig">
       <div class="chart" id="year-chart"></div>
@@ -400,15 +394,15 @@
   </section>
 
   <section class="story wrap" id="potency" data-lens="basic" data-nav="Potency">
-    <header class="head"><p class="label">How potent</p><h2 data-finding="potency">How potent</h2><p class="dek" id="potency-dek"></p></header>
+    <header class="head"><h2>Potency of the measurements</h2><p class="dek"><span data-finding="potency"></span> <span id="potency-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="pchembl-chart"></div>
-      <figcaption>Share of each standard type’s pChEMBL values in each half-log bin: pChEMBL is the negative log of the molar IC50, Ki, Kd, EC50, AC50 or potency, so 6 is 1 µM and 9 is 1 nM. Source: ChEMBL activity search index.</figcaption>
+      <figcaption>Share of each standard type's pChEMBL values in each half-log bin. A pChEMBL value is the negative log of the molar IC50, Ki, Kd, EC50, AC50 or potency, so 6 is 1 µM and 9 is 1 nM. Source: ChEMBL activity search index.</figcaption>
     </figure>
     <div class="pair">
       <figure class="fig">
         <div class="chart" id="approved-potency-chart"></div>
-        <figcaption>Share of values in each half-log bin: every pChEMBL value in ChEMBL, against the affinities of approved drugs at their primary human targets in GtoPdb. Source: ChEMBL; GtoPdb interactions.</figcaption>
+        <figcaption>Share of values in each half-log bin, for every pChEMBL value in ChEMBL against the affinities of approved drugs at their primary human targets in GtoPdb. Sources: ChEMBL and GtoPdb interactions.</figcaption>
       </figure>
       <figure class="fig">
         <div class="chart" id="measured-chart"></div>
@@ -418,47 +412,47 @@
   </section>
 
   <section class="story wrap" id="efficiency" data-lens="basic" data-nav="Efficiency">
-    <header class="head"><p class="label">Ligand efficiency</p><h2 data-finding="efficiency">Ligand efficiency</h2><p class="dek" id="efficiency-dek"></p></header>
+    <header class="head"><h2>Ligand efficiency</h2><p class="dek"><span data-finding="efficiency"></span> <span id="efficiency-dek"></span></p></header>
     <div class="pair">
       <figure class="fig">
         <div class="chart" id="le-chart"></div>
-        <figcaption>Affinity of approved drugs at their primary human targets against heavy atom count, the best value for each drug and target; the lines mark ligand efficiencies of 0.3 and 0.5 kcal/mol per heavy atom, after Hopkins et al. 2004. Source: GtoPdb interactions; ChEMBL properties.</figcaption>
+        <figcaption>Affinity of approved drugs at their primary human targets against heavy atom count, the best value for each drug and target. The lines mark ligand efficiencies of 0.3 and 0.5 kcal/mol per heavy atom, after Hopkins et al. 2004. Sources: GtoPdb interactions and ChEMBL properties.</figcaption>
       </figure>
       <figure class="fig">
         <div class="chart" id="lle-chart"></div>
-        <figcaption>The same affinities against calculated logP; the lines mark lipophilic ligand efficiencies, affinity minus logP, of 3, 5 and 7, after Leeson and Springthorpe 2007. Source: GtoPdb interactions; ChEMBL properties.</figcaption>
+        <figcaption>The same affinities against calculated logP. The lines mark lipophilic ligand efficiencies, affinity minus logP, of 3, 5 and 7, after Leeson and Springthorpe 2007. Sources: GtoPdb interactions and ChEMBL properties.</figcaption>
       </figure>
     </div>
   </section>
 
   <section class="story wrap" id="agreement" data-lens="basic" data-nav="Agreement">
-    <header class="head"><p class="label">Do two assays agree?</p><h2 data-finding="agreement">Do two assays agree?</h2><p class="dek" id="agreement-dek"></p></header>
+    <header class="head"><h2>KINOMEscan and kinobeads</h2><p class="dek"><span data-finding="agreement"></span> <span id="agreement-dek"></span></p></header>
     <div class="pair">
       <figure class="fig">
         <div class="chart" id="agree-chart"></div>
-        <figcaption>pKd of the same kinase inhibitor on the same human kinase measured two ways: KINOMEscan binding to recombinant kinase domains (Davis et al. 2011) and kinobeads competition in cell lysate (Klaeger et al. 2017), for pairs both studies measured; the line marks perfect agreement. Source: ChEMBL documents CHEMBL1908390 and CHEMBL3991601.</figcaption>
+        <figcaption>pKd of the same kinase inhibitor on the same human kinase measured two ways, by KINOMEscan binding to recombinant kinase domains (Davis et al. 2011) and by kinobeads competition in cell lysate (Klaeger et al. 2017), for pairs both studies measured. The line marks perfect agreement. Source: ChEMBL documents CHEMBL1908390 and CHEMBL3991601.</figcaption>
       </figure>
       <figure class="fig">
         <div class="chart" id="bland-chart"></div>
-        <figcaption>Bland–Altman plot of the same pairs: the difference, KINOMEscan minus kinobeads, against the mean of the two, with the mean difference and the 95% limits of agreement. Source: computed from ChEMBL.</figcaption>
+        <figcaption>Bland–Altman plot of the same pairs. It shows the difference, KINOMEscan minus kinobeads, against the mean of the two, with the mean difference and the 95% limits of agreement. Source: computed from ChEMBL.</figcaption>
       </figure>
     </div>
   </section>
 
   <section class="story wrap" id="kinetics" data-lens="basic" data-nav="Kinetics">
-    <header class="head"><p class="label">Binding kinetics</p><h2 data-finding="kinetics">Binding kinetics</h2><p class="dek" id="kinetics-dek"></p></header>
+    <header class="head"><h2>Binding kinetics</h2><p class="dek"><span data-finding="kinetics"></span> <span id="kinetics-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="kinetic-map"></div>
-      <figcaption>Association against dissociation rate constant for each compound on each target in the K4DD deposition, log scales; along each diagonal the affinity, koff over kon, is the same. Replicates are averaged geometrically. Source: ChEMBL document CHEMBL3885741.</figcaption>
+      <figcaption>Association against dissociation rate constant for each compound on each target in the K4DD deposition, log scales. Along each diagonal the affinity, koff over kon, is the same. Replicates are averaged geometrically. Source: ChEMBL document CHEMBL3885741.</figcaption>
     </figure>
     <figure class="fig narrow">
       <div class="chart" id="residence-chart"></div>
-      <figcaption>Residence time, one over koff, by target, log scale; boxes and whiskers as above. Source: computed from K4DD via ChEMBL.</figcaption>
+      <figcaption>Residence time, one over koff, by target, log scale. Boxes and whiskers are drawn as above. Source: computed from K4DD via ChEMBL.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="theory" data-lens="basic clinical" data-nav="Receptor theory">
-    <header class="head"><p class="label">Receptor theory, live</p><h2>How affinity, efficacy and time set the response</h2><p class="dek">Move the sliders. Occupancy follows the Hill–Langmuir equation; response follows the operational model of Black and Leff 1983, in which an agonist’s efficacy τ sets how few receptors it needs; a competitive antagonist shifts the curve by Schild’s dose ratio; and binding takes time set by kon and koff.</p></header>
+    <header class="head"><h2>Receptor theory</h2><p class="dek">Occupancy follows the Hill-Langmuir equation. Response follows the operational model of Black and Leff 1983, in which an agonist's efficacy τ sets how few receptors it needs to reach the maximal response. A competitive antagonist shifts the response curve by Schild's dose ratio. Binding takes time, set by kon and koff.</p></header>
     <figure class="fig">
       <div class="sliders" id="occupancy-controls">
         <div class="slider"><label for="p-ka">Agonist affinity, pK<sub>A</sub></label><input id="p-ka" type="range" min="4" max="10" step="0.1" value="7"><output id="p-ka-out" for="p-ka">7.0</output></div>
@@ -469,26 +463,26 @@
       </div>
       <div class="chart" id="occupancy-chart"></div>
       <p class="explain" id="occupancy-out" aria-live="polite"></p>
-      <figcaption>Fraction of receptors occupied and fraction of the system’s maximal response against agonist concentration, alone and with the antagonist, computed in the page from the operational model: E = τⁿAⁿ / ((K<sub>A</sub> + A)ⁿ + τⁿAⁿ). Source: Black and Leff 1983; Schild 1949.</figcaption>
+      <figcaption>Fraction of receptors occupied and fraction of the system's maximal response against agonist concentration, alone and with the antagonist, computed in the page from the operational model, E = τⁿAⁿ / ((K<sub>A</sub> + A)ⁿ + τⁿAⁿ). Sources: Black and Leff 1983 and Schild 1949.</figcaption>
     </figure>
     <figure class="fig">
       <div class="sliders" id="binding-controls">
-        <div class="slider"><label for="log-kon">Association, log kon</label><input id="log-kon" type="range" min="3" max="8" step="0.1" value="6"><output id="log-kon-out" for="log-kon">6.0</output></div>
-        <div class="slider"><label for="log-koff">Dissociation, log koff</label><input id="log-koff" type="range" min="-5" max="0" step="0.1" value="-3"><output id="log-koff-out" for="log-koff">−3.0</output></div>
+        <div class="slider"><label for="log-kon">Association, log k<sub>on</sub> in M<sup>-1</sup>s<sup>-1</sup></label><input id="log-kon" type="range" min="3" max="8" step="0.1" value="6"><output id="log-kon-out" for="log-kon">6.0</output></div>
+        <div class="slider"><label for="log-koff">Dissociation, log k<sub>off</sub> in s<sup>-1</sup></label><input id="log-koff" type="range" min="-5" max="0" step="0.1" value="-3"><output id="log-koff-out" for="log-koff">−3.0</output></div>
         <div class="slider"><label for="log-l">Ligand, log molar</label><input id="log-l" type="range" min="-11" max="-5" step="0.1" value="-9"><output id="log-l-out" for="log-l">−9.0</output></div>
         <div class="slider"><label for="incubation">Incubation, minutes</label><input id="incubation" type="range" min="5" max="240" step="5" value="60"><output id="incubation-out" for="incubation">60</output></div>
       </div>
       <div class="chart" id="binding-chart"></div>
       <p class="explain" id="binding-out" aria-live="polite"></p>
-      <figcaption>Fraction of receptors bound while the ligand is present, then after it is washed out, computed in the page: binding approaches C/(C + K<sub>D</sub>) at the rate kon·C + koff and decays at koff. Source: Copeland et al. 2006.</figcaption>
+      <figcaption>Fraction of receptors bound while the ligand is present, then after it is washed out, computed in the page. Binding approaches C/(C + K<sub>D</sub>) at the rate kon·C + koff and decays at koff. Source: Copeland et al. 2006.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="combinations" data-lens="basic clinical" data-nav="Combinations">
-    <header class="head"><p class="label">Drug pairs</p><h2 data-finding="combinations">Drug pairs</h2><p class="dek" id="combinations-dek"></p></header>
+    <header class="head"><h2>Drug pairs</h2><p class="dek"><span data-finding="combinations"></span> <span id="combinations-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="combo-chart"></div>
-      <figcaption>Mean NCI-ALMANAC score of each pair of approved anticancer drugs across the NCI-60 cell lines: red where the pair inhibited growth more than the Bliss expectation from each drug alone, blue where it inhibited less; drugs are ordered by the similarity of their rows. Source: NCI-ALMANAC, Holbeck et al. 2017.</figcaption>
+      <figcaption>Mean NCI-ALMANAC score of each pair of approved anticancer drugs across the NCI-60 cell lines: red where the pair inhibited growth more than the Bliss expectation from each drug alone, blue where it inhibited less. Drugs are ordered by the similarity of their rows. Source: NCI-ALMANAC, Holbeck et al. 2017.</figcaption>
     </figure>
     <div class="pair">
       <figure class="fig">
@@ -503,16 +497,14 @@
   </section>
 
   <div class="chapter wrap" id="ch-pharmacokinetics" data-chapter="pharmacokinetics">
-    <p class="chapter-no">Part 4</p>
     <h2 class="chapter-title">Pharmacokinetics</h2>
-    <p class="chapter-dek">Where drugs go once they are taken: bioavailability, half-life and protein binding across approved drugs, a dosing simulator, the enzymes and transporters behind drug interactions, and the cardiac ion currents that decide proarrhythmic risk.</p>
   </div>
 
   <section class="story wrap" id="pk" data-lens="basic clinical" data-nav="PK parameters">
-    <header class="head"><p class="label">Absorption, half-life and binding</p><h2 data-finding="pk">Absorption, half-life and binding</h2><p class="dek" id="pk-dek"></p></header>
+    <header class="head"><h2>Absorption, half-life and binding</h2><p class="dek"><span data-finding="pk"></span> <span id="pk-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="f-chart"></div>
-      <figcaption>Approved drugs by oral bioavailability in humans, in steps of 10%: for each drug, the median of the values ChEMBL abstracts from the literature. Source: ChEMBL activity search index.</figcaption>
+      <figcaption>Approved drugs by oral bioavailability in humans, in steps of 10%. Each drug counts at the median of the values ChEMBL abstracts from the literature. Source: ChEMBL activity search index.</figcaption>
     </figure>
     <div class="pair">
       <figure class="fig">
@@ -527,7 +519,7 @@
   </section>
 
   <section class="story wrap" id="simulator" data-lens="clinical" data-nav="PK simulator">
-    <header class="head"><p class="label">PK simulator</p><h2>Dose, interval and clearance, live</h2><p class="dek">A one-compartment model with first-order absorption, dosed at a fixed interval. Steady state arrives after four to five half-lives whatever the dose; dose and interval set where it lies; and an interval short against the half-life flattens the swing between peak and trough.</p></header>
+    <header class="head"><h2>Dose and interval</h2><p class="dek">A one-compartment model with first-order absorption, dosed at a fixed interval. Steady state arrives after four to five half-lives whatever the dose. Dose and interval set the concentration it settles at. An interval short against the half-life flattens the swing between peak and trough.</p></header>
     <figure class="fig">
       <div class="sliders" id="pk-controls">
         <div class="slider"><label for="pk-dose">Dose, mg</label><input id="pk-dose" type="range" min="10" max="1000" step="10" value="100"><output id="pk-dose-out" for="pk-dose">100</output></div>
@@ -544,10 +536,10 @@
   </section>
 
   <section class="story wrap" id="ddi" data-lens="clinical safety" data-nav="Interactions">
-    <header class="head"><p class="label">Drug interactions</p><h2 data-finding="ddi">Drug interactions</h2><p class="dek" id="ddi-dek"></p></header>
+    <header class="head"><h2>Drug interactions</h2><p class="dek"><span data-finding="ddi"></span> <span id="ddi-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="ddi-chart"></div>
-      <figcaption>Drugs and foods FDA lists as clinical inhibitors, inducers and substrates of each cytochrome P450, by strength: a strong inhibitor raises a sensitive substrate’s AUC at least fivefold, a moderate one two- to fivefold and a weak one 1.25- to twofold; a strong inducer cuts it by 80% or more. Source: FDA, examples of drugs that interact with CYP enzymes and transporter systems.</figcaption>
+      <figcaption>Drugs and foods FDA lists as clinical inhibitors, inducers and substrates of each cytochrome P450, by strength. A strong inhibitor raises a sensitive substrate's AUC at least fivefold, a moderate one two- to fivefold and a weak one 1.25- to twofold. A strong inducer cuts it by 80% or more. Source: FDA, examples of drugs that interact with CYP enzymes and transporter systems.</figcaption>
     </figure>
     <div class="pair">
       <figure class="fig">
@@ -562,10 +554,10 @@
   </section>
 
   <section class="story wrap" id="cipa" data-lens="safety" data-nav="CiPA">
-    <header class="head"><p class="label">Cardiac ion currents</p><h2 data-finding="cipa">Cardiac ion currents</h2><p class="dek" id="cipa-dek"></p></header>
+    <header class="head"><h2>Cardiac ion currents</h2><p class="dek"><span data-finding="cipa"></span> <span id="cipa-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="cipa-chart"></div>
-      <figcaption>IC50 for each cardiac ion current divided by the drug’s free therapeutic Cmax, for the 12 CiPA training drugs: darker where the margin is smaller, log scale, blank where no block could be fitted. Rows run from high to low torsade risk as CiPA classed the drugs. Source: FDA CiPA repository; Li et al. 2017; Crumb et al. 2016.</figcaption>
+      <figcaption>IC50 for each cardiac ion current divided by the drug's free therapeutic Cmax, for the 12 CiPA training drugs. Shading is darker where the margin is smaller, on a log scale, and blank where no block could be fitted. Rows run from high to low torsade risk as CiPA classed the drugs. Sources: the FDA CiPA repository, Li et al. 2017 and Crumb et al. 2016.</figcaption>
     </figure>
     <figure class="fig narrow">
       <div class="chart" id="herg-chart"></div>
@@ -574,13 +566,11 @@
   </section>
 
   <div class="chapter wrap" id="ch-trials" data-chapter="trials">
-    <p class="chapter-no">Part 5</p>
     <h2 class="chapter-title">Trials</h2>
-    <p class="chapter-dek">How drugs are tested in people: the trials registered on ClinicalTrials.gov, how each phase is designed and how many it enrols, how promptly results are reported, how many programs reach approval and what they cost, and psychedelics and cannabinoids back in the clinic.</p>
   </div>
 
   <section class="story wrap" id="registry" data-lens="clinical" data-nav="Registry">
-    <header class="head"><p class="label">The trial registry</p><h2 data-finding="registry">The trial registry</h2><p class="dek" id="registry-dek"></p></header>
+    <header class="head"><h2>Trial registry</h2><p class="dek"><span data-finding="registry"></span> <span id="registry-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="registry-chart"></div>
       <figcaption>Interventional trials of drugs or biologics by the year they were first posted on ClinicalTrials.gov, by phase, with phase 1/2 trials counted with phase 2 and phase 2/3 with phase 3. Source: ClinicalTrials.gov API.</figcaption>
@@ -592,30 +582,30 @@
   </section>
 
   <section class="story wrap" id="design" data-lens="clinical" data-nav="Trial design">
-    <header class="head"><p class="label">Design by phase</p><h2 data-finding="design">Design by phase</h2><p class="dek" id="design-dek"></p></header>
+    <header class="head"><h2>Design by phase</h2><p class="dek"><span data-finding="design"></span> <span id="design-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="design-chart"></div>
-      <figcaption>Percent of interventional drug and biologic trials in each phase with each feature: randomized allocation; double, triple or quadruple masking; a placebo comparator arm; eligibility open to healthy volunteers, or to children under 18; an industry lead sponsor; a site in the United States; terminated or withdrawn status; and, of completed trials, posted results. Source: ClinicalTrials.gov API.</figcaption>
+      <figcaption>Percent of interventional drug and biologic trials in each phase with each feature. The features are randomized allocation, double, triple or quadruple masking, a placebo comparator arm, eligibility open to healthy volunteers, eligibility open to children under 18, an industry lead sponsor, a site in the United States, terminated or withdrawn status, and, of completed trials, posted results. Source: ClinicalTrials.gov API.</figcaption>
     </figure>
     <figure class="fig">
       <div class="chart" id="enrollment-chart"></div>
-      <figcaption>The same trials by enrollment, actual for finished trials and planned for the rest: percent of each phase in each band. Source: ClinicalTrials.gov API.</figcaption>
+      <figcaption>The same trials by enrollment, actual for finished trials and planned for the rest, as the percent of each phase in each band. Source: ClinicalTrials.gov API.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="reporting" data-lens="clinical" data-nav="Results reporting">
-    <header class="head"><p class="label">Reporting results</p><h2 data-finding="reporting">Reporting results</h2><p class="dek" id="reporting-dek"></p></header>
+    <header class="head"><h2>Results reporting</h2><p class="dek"><span data-finding="reporting"></span> <span id="reporting-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="reporting-chart"></div>
-      <figcaption>Share of trials that had submitted results to ClinicalTrials.gov by each month after primary completion, Kaplan–Meier, for interventional phase 2, 3 and 4 trials of an FDA-regulated drug or biologic whose actual primary completion fell in 2018 to 2021. FDAAA and 42 CFR Part 11 give such trials a year; a certification or an extension request can delay that, and trials that filed one form their own curve. Most trials registered before the rule took effect on 18 January 2017 never set the FDA-regulated flag and are not counted. Source: ClinicalTrials.gov API.</figcaption>
+      <figcaption>Share of trials that had submitted results to ClinicalTrials.gov by each month after primary completion, Kaplan–Meier, for interventional phase 2, 3 and 4 trials of an FDA-regulated drug or biologic whose actual primary completion fell in 2018 to 2021. FDAAA and 42 CFR Part 11 set a one-year deadline for such trials. A certification or an extension request can delay that, and trials that filed one form their own curve. Most trials registered before the rule took effect on 18 January 2017 never set the FDA-regulated flag and are not counted. Source: ClinicalTrials.gov API.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="attrition" data-lens="basic clinical" data-nav="Attrition and cost">
-    <header class="head"><p class="label">Attrition and cost</p><h2 data-finding="attrition">Attrition and cost</h2><p class="dek" id="attrition-dek"></p></header>
+    <header class="head"><h2>Attrition and cost</h2><p class="dek"><span data-finding="attrition"></span> <span id="attrition-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="attrition-chart"></div>
-      <figcaption>Probability that an industry drug development program in phase 1 reaches approval, by therapeutic group, with 95% intervals from the published standard errors, log scale, for development paths from 2000 to 2015. Metabolic includes endocrine, autoimmune includes inflammation, and CNS is the central nervous system. Fixed table, from Wong, Siah and Lo 2019, table 2; not refreshed weekly.</figcaption>
+      <figcaption>Probability that an industry drug development program in phase 1 reaches approval, by therapeutic group, with 95% intervals from the published standard errors, log scale, for development paths from 2000 to 2015. Metabolic includes endocrine, autoimmune includes inflammation, and CNS is the central nervous system. Fixed table, from Wong, Siah and Lo 2019, table 2. It does not change weekly.</figcaption>
     </figure>
     <div class="pair">
       <figure class="fig">
@@ -630,28 +620,26 @@
   </section>
 
   <section class="story wrap" id="psychedelics" data-lens="clinical" data-nav="Psychedelics">
-    <header class="head"><p class="label">Psychedelics and cannabinoids</p><h2 data-finding="psychedelics">Psychedelics and cannabinoids</h2><p class="dek" id="psychedelics-dek"></p></header>
+    <header class="head"><h2>Psychedelics and cannabinoids</h2><p class="dek"><span data-finding="psychedelics"></span> <span id="psychedelics-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="psychedelics-chart"></div>
-      <figcaption>Interventional trials by the year they started, actual or planned. A trial counts for a compound when one of its drug, biologic or supplement interventions is named for it or lists it among its other names, including code names such as COMP360, MM120 and GH001; DMT excludes the disease-modifying therapies of multiple sclerosis, and ketamine and esketamine count in trials of depression. Source: ClinicalTrials.gov API.</figcaption>
+      <figcaption>Interventional trials by the year they started, actual or planned. A trial counts for a compound when one of its drug, biologic or supplement interventions is named for it or lists it among its other names, including code names such as COMP360, MM120 and GH001. DMT excludes the disease-modifying therapies of multiple sclerosis, and ketamine and esketamine count in trials of depression. Source: ClinicalTrials.gov API.</figcaption>
     </figure>
     <figure class="fig">
       <div class="chart" id="cannabinoids-chart"></div>
-      <figcaption>The same count for cannabidiol; for THC and its analogues, dronabinol, nabilone and nabiximols; and for cannabis itself. A trial of a mixed extract counts under each name it carries. Source: ClinicalTrials.gov API.</figcaption>
+      <figcaption>The same count for cannabidiol, for THC and its analogues dronabinol, nabilone and nabiximols, and for cannabis itself. A trial of a mixed extract counts under each name it carries. Source: ClinicalTrials.gov API.</figcaption>
     </figure>
   </section>
 
   <div class="chapter wrap" id="ch-manufacturing" data-chapter="manufacturing">
-    <p class="chapter-no">Part 6</p>
     <h2 class="chapter-title">Manufacturing</h2>
-    <p class="chapter-dek">How drugs are made and how making them goes wrong: the products FDA’s recalls pull and why, the nitrosamine impurities found since 2018, the drugs on FDA’s shortage list, the inactive ingredients FDA has accepted, and the international limits on residual solvents and metals.</p>
   </div>
 
   <section class="story wrap" id="recalls" data-lens="clinical safety" data-nav="Recalls">
-    <header class="head"><p class="label">Drug recalls</p><h2 data-finding="recalls">Drug recalls</h2><p class="dek" id="recalls-dek"></p></header>
+    <header class="head"><h2>Drug recalls</h2><p class="dek"><span data-finding="recalls"></span> <span id="recalls-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="recall-chart"></div>
-      <figcaption>Recalled drug products each year by FDA class: class I where use could cause serious harm or death, class II where harm would be temporary or reversible, class III where harm is unlikely. Each product in a recall counts once, in the year FDA’s enforcement report listed it. Source: openFDA drug recall enforcement reports.</figcaption>
+      <figcaption>Recalled drug products each year by FDA class: class I where use could cause serious harm or death, class II where harm would be temporary or reversible, class III where harm is unlikely. Each product in a recall counts once, in the year FDA's enforcement report listed it. Source: openFDA drug recall enforcement reports.</figcaption>
     </figure>
     <div class="pair">
       <figure class="fig">
@@ -666,7 +654,7 @@
   </section>
 
   <section class="story wrap" id="nitrosamines" data-lens="safety" data-nav="Nitrosamines">
-    <header class="head"><p class="label">Nitrosamine impurities</p><h2 data-finding="nitrosamines">Nitrosamine impurities</h2><p class="dek" id="nitrosamines-dek"></p></header>
+    <header class="head"><h2>Nitrosamine impurities</h2><p class="dek"><span data-finding="nitrosamines"></span> <span id="nitrosamines-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="nitro-recall-chart"></div>
       <figcaption>Recalled drug products whose reason names a nitrosamine, such as NDMA, NDEA or NMBA, or a nitrosamine of the drug itself, each year by drug. Source: openFDA.</figcaption>
@@ -674,21 +662,21 @@
     <div class="pair">
       <figure class="fig">
         <div class="chart" id="cpca-chart"></div>
-        <figcaption>Drug-specific nitrosamines with an FDA acceptable intake, by the potency category FDA’s carcinogenic potency categorization approach assigns, with the intake each category allows. Source: FDA, CDER nitrosamine impurity acceptable intake limits.</figcaption>
+        <figcaption>Drug-specific nitrosamines with an FDA acceptable intake, by the potency category FDA's carcinogenic potency categorization approach assigns, with the intake each category allows. Source: FDA, CDER nitrosamine impurity acceptable intake limits.</figcaption>
       </figure>
       <figure class="fig">
         <div class="chart" id="ndsri-source-chart"></div>
-        <figcaption>The drugs with the most nitrosamine impurities in FDA’s table. Source: FDA.</figcaption>
+        <figcaption>The drugs with the most nitrosamine impurities in FDA's table. Source: FDA.</figcaption>
       </figure>
     </div>
   </section>
 
   <section class="story wrap" id="shortages" data-lens="clinical" data-nav="Shortages">
-    <header class="head"><p class="label">Drug shortages</p><h2 data-finding="shortages">Drug shortages</h2><p class="dek" id="shortages-dek"></p></header>
+    <header class="head"><h2>Drug shortages</h2><p class="dek"><span data-finding="shortages"></span> <span id="shortages-dek"></span></p></header>
     <div class="pair">
       <figure class="fig">
         <div class="chart" id="shortage-cat-chart"></div>
-        <figcaption>Drugs on FDA’s shortage list by therapeutic category, in current shortage or to be discontinued; a drug in two categories counts in both. Source: openFDA, FDA drug shortages.</figcaption>
+        <figcaption>Drugs on FDA's shortage list by therapeutic category, in current shortage or to be discontinued. A drug in two categories counts in both. Source: openFDA, FDA drug shortages.</figcaption>
       </figure>
       <figure class="fig">
         <div class="chart" id="shortage-age-chart"></div>
@@ -698,11 +686,11 @@
   </section>
 
   <section class="story wrap" id="excipients" data-lens="basic clinical" data-nav="Excipients">
-    <header class="head"><p class="label">Inactive ingredients</p><h2 data-finding="excipients">Inactive ingredients</h2><p class="dek" id="excipients-dek"></p></header>
+    <header class="head"><h2>Inactive ingredients</h2><p class="dek"><span data-finding="excipients"></span> <span id="excipients-dek"></span></p></header>
     <div class="pair">
       <figure class="fig">
         <div class="chart" id="iid-route-chart"></div>
-        <figcaption>Entries in FDA’s Inactive Ingredient Database by route, log scale: each entry is the most of one ingredient FDA has accepted in one dosage form for that route in an approved drug. Source: FDA Inactive Ingredient Database.</figcaption>
+        <figcaption>Entries in FDA's Inactive Ingredient Database by route, log scale. Each entry is the most of one ingredient FDA has accepted in one dosage form for that route in an approved drug. Source: FDA Inactive Ingredient Database.</figcaption>
       </figure>
       <figure class="fig">
         <div class="chart" id="excipient-chart"></div>
@@ -712,33 +700,31 @@
   </section>
 
   <section class="story wrap" id="limits" data-lens="safety" data-nav="Impurity limits">
-    <header class="head"><p class="label">Solvent and metal limits</p><h2 data-finding="limits">Solvent and metal limits</h2><p class="dek" id="limits-dek"></p></header>
+    <header class="head"><h2>Solvent and metal limits</h2><p class="dek"><span data-finding="limits"></span> <span id="limits-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="solvent-chart"></div>
-      <figcaption>Concentration limits in a drug product for the class 1 solvents to be avoided, highlighted, and the class 2 solvents to be limited, in ppm, log scale, under option 1, which assumes 10 g of product a day. Fixed table, from ICH Q3C(R8), tables 1 and 2; not refreshed weekly.</figcaption>
+      <figcaption>Concentration limits in a drug product for the class 1 solvents to be avoided, highlighted, and the class 2 solvents to be limited, in ppm, log scale, under option 1, which assumes 10 g of product a day. Fixed table, from ICH Q3C(R8), tables 1 and 2. It does not change weekly.</figcaption>
     </figure>
     <figure class="fig">
       <div class="chart" id="pde-chart"></div>
-      <figcaption>Permitted daily exposure to each elemental impurity by route, in µg a day, darker where the limit is lower, log scale. Class 1 and 2A elements must be assessed in every product. Fixed table, from ICH Q3D(R2), table A.2.1; USP is revising chapter &lt;232&gt; to align with it.</figcaption>
+      <figcaption>Permitted daily exposure to each elemental impurity by route, in µg a day, darker where the limit is lower, log scale. Class 1 and 2A elements must be assessed in every product. Fixed table, from ICH Q3D(R2), table A.2.1. USP is revising chapter &lt;232&gt; to align with it.</figcaption>
     </figure>
   </section>
 
   <div class="chapter wrap" id="ch-approvals" data-chapter="approvals">
-    <p class="chapter-no">Part 7</p>
     <h2 class="chapter-title">Approvals</h2>
-    <p class="chapter-dek">How drugs reach the market: FDA’s novel approvals and the days they fall on, the priority and orphan paths, FDA beside the European Medicines Agency, generic copies and their equivalence ratings, the patents and exclusivities that hold generics back, and the biosimilars that follow biologics.</p>
   </div>
 
   <section class="story wrap" id="novel" data-lens="clinical" data-nav="Novel approvals">
-    <header class="head"><p class="label">Novel approvals</p><h2 data-finding="novel">Novel approvals</h2><p class="dek" id="novel-dek"></p></header>
+    <header class="head"><h2>Novel approvals</h2><p class="dek"><span data-finding="novel"></span> <span id="novel-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="novel-chart"></div>
-      <figcaption>First approvals each year since 1980 of new molecular entities, NDAs of chemical type 1, and of new biologics, BLAs of type 1, with the biologics split into antibodies, named for -mab, and the rest. Drugs@FDA counts a few approvals CDER does not list as novel, so its totals can run one or two above CDER’s. Source: FDA, Drugs@FDA data files.</figcaption>
+      <figcaption>First approvals each year since 1980 of new molecular entities, NDAs of chemical type 1, and of new biologics, BLAs of type 1, with the biologics split into antibodies, named for -mab, and the rest. Drugs@FDA counts a few approvals CDER does not list as novel, so its totals can run one or two above CDER's. Source: FDA, Drugs@FDA data files.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="calendar" data-lens="clinical" data-nav="Approval calendar">
-    <header class="head"><p class="label">The approval calendar</p><h2 data-finding="calendar">The approval calendar</h2><p class="dek" id="calendar-dek"></p></header>
+    <header class="head"><h2>Approval calendar</h2><p class="dek"><span data-finding="calendar"></span> <span id="calendar-dek"></span></p></header>
     <div class="pair">
       <figure class="fig">
         <div class="chart" id="weekday-chart"></div>
@@ -746,33 +732,33 @@
       </figure>
       <figure class="fig">
         <div class="chart" id="month-chart"></div>
-        <figcaption>Novel approvals since 1990 by month, with last year’s in the popup. Source: FDA, Drugs@FDA data files.</figcaption>
+        <figcaption>Novel approvals since 1990 by month, with last year's approvals named in the figure's table. Source: FDA, Drugs@FDA data files.</figcaption>
       </figure>
     </div>
   </section>
 
   <section class="story wrap" id="paths" data-lens="clinical" data-nav="Priority and orphan">
-    <header class="head"><p class="label">Priority review and orphan drugs</p><h2 data-finding="paths">Priority review and orphan drugs</h2><p class="dek" id="paths-dek"></p></header>
+    <header class="head"><h2>Priority review and orphan drugs</h2><p class="dek"><span data-finding="paths"></span> <span id="paths-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="paths-chart"></div>
-      <figcaption>Share of each year’s novel approvals that had priority review, and that carried an orphan designation, since the Orphan Drug Act of 1983. Source: FDA, Drugs@FDA data files.</figcaption>
+      <figcaption>Share of each year's novel approvals that had priority review, and that carried an orphan designation, since the Orphan Drug Act of 1983. Source: FDA, Drugs@FDA data files.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="ema" data-lens="clinical" data-nav="FDA and EMA">
-    <header class="head"><p class="label">FDA and the European Medicines Agency</p><h2 data-finding="ema">FDA and the European Medicines Agency</h2><p class="dek" id="ema-dek"></p></header>
+    <header class="head"><h2>FDA and the European Medicines Agency</h2><p class="dek"><span data-finding="ema"></span> <span id="ema-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="ema-chart"></div>
-      <figcaption>Human medicines authorised through EMA’s centralised procedure each year since 1995, by kind; medicines since withdrawn count in the year they were authorised. Source: European Medicines Agency, medicine data.</figcaption>
+      <figcaption>Human medicines authorized through EMA's centralized procedure each year since 1995, by kind. Medicines since withdrawn count in the year they were authorized. Source: European Medicines Agency, medicine data.</figcaption>
     </figure>
     <figure class="fig">
       <div class="chart" id="lag-chart"></div>
-      <figcaption>Months from FDA’s first approval of a new substance to its first EU authorisation, for substances both agencies approved as new since 1995, matched by name with salts and biologic suffixes dropped; negative where the EU came first. Sources: FDA, Drugs@FDA; EMA, medicine data.</figcaption>
+      <figcaption>Months from FDA's first approval of a new substance to its first EU authorization, for substances both agencies approved as new since 1995, matched by name with salts and biologic suffixes dropped. A negative value means the EU came first. Sources: Drugs@FDA and EMA medicine data.</figcaption>
     </figure>
   </section>
 
   <section class="story wrap" id="generics" data-lens="clinical" data-nav="Generics">
-    <header class="head"><p class="label">Generic drugs</p><h2 data-finding="generics">Generic drugs</h2><p class="dek" id="generics-dek"></p></header>
+    <header class="head"><h2>Generic drugs</h2><p class="dek"><span data-finding="generics"></span> <span id="generics-dek"></span></p></header>
     <figure class="fig">
       <div class="chart" id="anda-chart"></div>
       <figcaption>Abbreviated new drug applications, the generic pathway the Hatch–Waxman Act opened in 1984, approved each year. Source: FDA, Drugs@FDA data files.</figcaption>
@@ -790,7 +776,7 @@
   </section>
 
   <section class="story wrap" id="patents" data-lens="clinical" data-nav="Patents and exclusivity">
-    <header class="head"><p class="label">Patents and exclusivity</p><h2 data-finding="patents">Patents and exclusivity</h2><p class="dek" id="patents-dek"></p></header>
+    <header class="head"><h2>Patents and exclusivity</h2><p class="dek"><span data-finding="patents"></span> <span id="patents-dek"></span></p></header>
     <div class="pair">
       <figure class="fig">
         <div class="chart" id="patent-chart"></div>
@@ -808,7 +794,7 @@
   </section>
 
   <section class="story wrap" id="biosimilars" data-lens="clinical" data-nav="Biosimilars">
-    <header class="head"><p class="label">Biosimilars</p><h2 data-finding="biosimilars">Biosimilars</h2><p class="dek" id="biosimilars-dek"></p></header>
+    <header class="head"><h2>Biosimilars</h2><p class="dek"><span data-finding="biosimilars"></span> <span id="biosimilars-dek"></span></p></header>
     <div class="pair">
       <figure class="fig">
         <div class="chart" id="biosimilar-chart"></div>
@@ -816,26 +802,36 @@
       </figure>
       <figure class="fig">
         <div class="chart" id="biosimilar-ref-chart"></div>
-        <figcaption>The molecules with the most biosimilars, with the reference products they copy in the popup. Source: FDA, biosimilar product information.</figcaption>
+        <figcaption>The molecules with the most biosimilars, and the reference products they copy. Source: FDA, biosimilar product information.</figcaption>
       </figure>
     </div>
   </section>
 
   <div class="chapter wrap" id="ch-reference" data-chapter="reference">
-    <p class="chapter-no">Part 8</p>
     <h2 class="chapter-title">Reference</h2>
-    <p class="chapter-dek">How to read the identifiers on this page, and where every number comes from.</p>
   </div>
 
   <section class="story wrap" id="decoder" data-nav="Decoder">
-    <header class="head"><p class="label">Identifier decoder</p><h2>What is N02BE01?</h2><p class="dek">Paste an ATC, CAS, NDC, InChIKey, ChEMBL, DrugBank, KEGG, PubChem, RxNorm or UNII identifier; an FDA, EMA, NCT or EudraCT number; a CFR citation, USP chapter or ICH guideline; a star allele or diplotype, an HLA allele, rsID or HGVS name.</p></header>
+    <header class="head"><h2>Identifier decoder</h2><p class="dek">Paste an ATC, CAS, NDC, InChIKey, ChEMBL, DrugBank, KEGG, PubChem, RxNorm or UNII identifier; an FDA, EMA, NCT or EudraCT number; a CFR citation, USP chapter or ICH guideline; a star allele or diplotype, an HLA allele, rsID or HGVS name.</p></header>
     <label class="decoder-input"><span class="sr">Identifier</span><input id="decoder-input" type="text" placeholder="N02BE01" autocomplete="off" spellcheck="false"></label>
     <div id="decoder-out" class="decoded" aria-live="polite"></div>
     <div class="chips" id="examples"></div>
   </section>
 
+  <section class="story wrap" id="readme" data-nav="Notes">
+    <header class="head"><h2>Notes on the counts</h2></header>
+    <ul class="prose">
+      <li>Every count comes from the files and APIs that ChEMBL, the Guide to Pharmacology, the PDB, GPCRdb, ClinVar, HGNC, NCI, ClinicalTrials.gov, FDA and EMA publish. A source that fails keeps last week's numbers and its own date, which the date line at the top reports.</li>
+      <li>Approved has two meanings here. Chemistry and targets count the drugs ChEMBL lists at maximum phase 4, approved somewhere, one entry per parent compound with its salts folded in. Regulatory history counts FDA novel approvals. Each caption says which.</li>
+      <li>ChEMBL dates a drug by the earliest approval it records. Medicines older than modern registration, such as aspirin and morphine, carry later years than their first use.</li>
+      <li>A drug that acts on three targets makes three drug-target pairs. The targets part counts drugs, targets or pairs, and each caption says which.</li>
+      <li>A trial is a registry record. It counts once however many countries it runs in, planned trials count alongside finished ones, and phases are as the sponsor registered them.</li>
+      <li>Affinities are plotted as pKi, pIC50 or pEC50, the negative log of the molar value, where 9 is 1 nM. Plasma concentrations in the dosing simulator are in mg/L.</li>
+    </ul>
+  </section>
+
   <section class="story wrap" id="sources" data-nav="Sources">
-    <header class="head"><p class="label">Sources</p><h2>Where every number comes from</h2><p class="dek" id="data-use"></p></header>
+    <header class="head"><h2>Sources</h2><p class="dek" id="data-use"></p></header>
     <div class="srcgroups" id="source-list"></div>
   </section>
 </main>

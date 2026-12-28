@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  waffle, scaleLinear, scaleLog, logTicks, stack, zoomDomain, panDomain, easeOut, spread, squarify, spanTicks, heat, stepPath, runs, partition, ticks125, span125, clipLine,
+  waffle, scaleLinear, scaleLog, logTicks, stack, zoomDomain, panDomain, spread, squarify, spanTicks, heat, stepPath, runs, partition, ticks125, span125, clipLine,
 } from '../../src/lib.js';
 
 test('clipLine cuts a straight line to the part inside a plot', () => {
@@ -81,12 +81,6 @@ test('zoomDomain zooms around a point and stays inside limits, and panDomain cla
   assert.deepEqual(zoomDomain([1900, 1902], 1901, 0.1, [1800, 2026], 4), [1899, 1903]);
   assert.deepEqual(panDomain([1900, 1950], 100, [1800, 2026]), [1976, 2026]);
   assert.deepEqual(panDomain([1900, 1950], -200, [1800, 2026]), [1800, 1850]);
-});
-
-test('easeOut eases toward one', () => {
-  assert.equal(easeOut(0), 0);
-  assert.equal(easeOut(1), 1);
-  assert.equal(easeOut(0.5), 0.875);
 });
 
 test('spread keeps labels a minimum gap apart, in order and inside the range', () => {

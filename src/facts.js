@@ -93,7 +93,7 @@ export const SOURCE_TITLES = {
   burley2023: ['Databases and classifications', 'Burley et al. 2023, RCSB Protein Data Bank (RCSB.org): delivery of experimentally-determined PDB structures alongside one million computed structure models, Nucleic Acids Research 51:D488'],
   gpcrdb: ['Databases and classifications', 'GPCRdb, structures of G protein-coupled receptors'],
   pandy2023: ['Databases and classifications', 'Pándy-Szekeres et al. 2023, GPCRdb in 2023: state-specific structure models using AlphaFold2 and new ligand resources, Nucleic Acids Research 51:D395'],
-  clinvar: ['Databases and classifications', 'ClinVar, NCBI’s archive of variant interpretations, gene-specific summary'],
+  clinvar: ['Databases and classifications', "ClinVar, NCBI's archive of variant interpretations, gene-specific summary"],
   hgnc: ['Databases and classifications', 'HUGO Gene Nomenclature Committee, protein-coding gene list'],
   davis2011: ['Pharmacology', 'Davis et al. 2011, Comprehensive analysis of kinase inhibitor selectivity, Nature Biotechnology 29:1046'],
   karaman2008: ['Pharmacology', 'Karaman et al. 2008, A quantitative analysis of kinase inhibitor selectivity, Nature Biotechnology 26:127'],
@@ -118,7 +118,7 @@ export const SOURCE_TITLES = {
   cipaRepo: ['Safety', 'FDA, Comprehensive in vitro Proarrhythmia Assay model code and data'],
   crumb2016: ['Safety', 'Crumb et al. 2016, An evaluation of 30 clinical drugs against the comprehensive in vitro proarrhythmia assay (CiPA) proposed ion channel panel, Journal of Pharmacological and Toxicological Methods 81:251'],
   li2017: ['Safety', 'Li et al. 2017, Improving the in silico assessment of proarrhythmia risk by combining hERG channel–drug binding kinetics and multichannel pharmacology, Circulation: Arrhythmia and Electrophysiology 10:e004628'],
-  ctgov: ['Databases and classifications', 'ClinicalTrials.gov, the National Library of Medicine’s registry and results database, API version 2'],
+  ctgov: ['Databases and classifications', "ClinicalTrials.gov, the National Library of Medicine's registry and results database, API version 2"],
   zarin2011: ['Databases and classifications', 'Zarin et al. 2011, The ClinicalTrials.gov results database: update and key issues, New England Journal of Medicine 364:852'],
   wong2019: ['Trials and development', 'Wong, Siah and Lo 2019, Estimation of clinical trial success rates and related parameters, Biostatistics 20:273'],
   hay2014: ['Trials and development', 'Hay et al. 2014, Clinical development success rates for investigational drugs, Nature Biotechnology 32:40'],
@@ -358,7 +358,7 @@ export const LANDMARKS = [
   { id: 'CHEMBL41', year: 1987, note: 'Fluoxetine, the first selective serotonin reuptake inhibitor approved in the US' },
   { id: 'CHEMBL941', year: 2001, note: 'Imatinib, the first BCR-ABL tyrosine kinase inhibitor, for chronic myeloid leukaemia' },
   { id: 'CHEMBL1259059', year: 2013, note: 'Sofosbuvir, a nucleotide prodrug that inhibits the hepatitis C NS5B polymerase' },
-  { id: 'CHEMBL4802135', year: 2021, note: 'Nirmatrelvir, a covalent inhibitor of the SARS-CoV-2 main protease, authorised in 2021' },
+  { id: 'CHEMBL4802135', year: 2021, note: 'Nirmatrelvir, a covalent inhibitor of the SARS-CoV-2 main protease, authorized in 2021' },
 ];
 
 export const EXAMPLES = [
@@ -371,7 +371,7 @@ export const EXAMPLES = [
   { id: 'D00109', is: 'Aspirin in KEGG DRUG' },
   { id: 'CID 2244', is: 'Aspirin in PubChem' },
   { id: 'RxCUI:1191', is: 'Aspirin in RxNorm' },
-  { id: 'R16CO5Y76E', is: 'Aspirin’s FDA unique ingredient identifier' },
+  { id: 'R16CO5Y76E', is: "Aspirin's FDA unique ingredient identifier" },
   { id: 'PA448497', is: 'Aspirin in ClinPGx' },
   { id: 'D000082', is: 'Acetaminophen in MeSH' },
   { id: '0002-1433-80', is: 'A Trulicity (dulaglutide) pen, Eli Lilly' },

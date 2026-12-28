@@ -103,13 +103,13 @@ export const topPairs = (snap, k = 20, sign = 1) => {
 const recordFinding = (snap) => {
   const A = snap.activities;
   const literature = A.sources.find((s) => s.id === 1)?.n ?? 0;
-  return `${release(snap)} holds ${exact(A.total)} activity records; ${pct(literature / A.total)} come from the literature and ${pct(A.withPchembl / A.total)} carry a pChEMBL value`;
+  return `${release(snap)} holds ${exact(A.total)} activity records. ${pct(literature / A.total)} come from the literature and ${pct(A.withPchembl / A.total)} carry a pChEMBL value`;
 };
 
 const potencyFinding = (snap) => {
   const bin = medianBin(snap.activities.pchembl);
   const approved = summary(snap.gtopdb.affinities.map((a) => a.value)).median;
-  return `Measured potencies in ChEMBL centre on pChEMBL ${bin} to ${bin + 0.5}; approved drugs bind their primary targets at a median of ${decimal(approved, 1)}`;
+  return `Measured potencies in ChEMBL center on pChEMBL ${bin} to ${bin + 0.5}. Approved drugs bind their primary targets at a median of ${decimal(approved, 1)}`;
 };
 
 const efficiencyFinding = (snap) => {
@@ -117,12 +117,12 @@ const efficiencyFinding = (snap) => {
   if (!points.length) return 'No approved-drug affinity in GtoPdb matched a ChEMBL structure in this snapshot';
   const le = summary(points.map((p) => p.le)).median;
   const below = points.filter((p) => (1.37 * p.p) / p.heavy < 0.3).length;
-  return `Approved drugs have a median ligand efficiency of ${decimal(le, 2)} kcal/mol per heavy atom at their primary targets; ${pct(below / points.length)} fall below 0.3`;
+  return `Approved drugs have a median ligand efficiency of ${decimal(le, 2)} kcal/mol per heavy atom at their primary targets. ${pct(below / points.length)} fall below 0.3`;
 };
 
 const agreementFinding = (snap) => {
   const s = agreementStats(snap, 'klaeger');
-  return `Kinobeads and KINOMEscan agree within tenfold on ${pct(s.withinTenfold)} of ${exact(s.n)} shared kinase Kd values; ${exact(s.discordant)} pairs bind in one assay but not the other`;
+  return `Kinobeads and KINOMEscan agree within tenfold on ${pct(s.withinTenfold)} of ${exact(s.n)} shared kinase Kd values. ${exact(s.discordant)} pairs bind in one assay and not in the other`;
 };
 
 const kineticsFinding = (snap) => {
@@ -134,7 +134,7 @@ const kineticsFinding = (snap) => {
 const combinationsFinding = (snap) => {
   const [top] = topPairs(snap, 1);
   const pairs = snap.almanac.pairs;
-  return `In NCI-ALMANAC, ${top.a} with ${top.b} beats the Bliss expectation most, by ${Number(top.score.toFixed(1))} points; ${pct(pairs.filter((p) => p[2] > 0).length / pairs.length)} of ${exact(pairs.length)} pairs score above zero`;
+  return `In NCI-ALMANAC, ${top.a} with ${top.b} beats the Bliss expectation most, by ${Number(top.score.toFixed(1))} points. ${pct(pairs.filter((p) => p[2] > 0).length / pairs.length)} of ${exact(pairs.length)} pairs score above zero`;
 };
 
 export const bioFindings = (snap) => ({

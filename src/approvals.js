@@ -109,7 +109,7 @@ export const titleCase = (s) => String(s ?? '').toLowerCase().replace(/\b[a-z]/g
 const novelFinding = (snap) => {
   const a = snap.approvals;
   const i = a.years.length - 1;
-  return `Drugs@FDA lists ${exact(a.nda[i] + a.mab[i] + a.biologic[i])} new molecular entities and new biologics approved in ${a.years[i]}; ${exact(a.mab[i])} are antibodies`;
+  return `Drugs@FDA lists ${exact(a.nda[i] + a.mab[i] + a.biologic[i])} new molecular entities and new biologics approved in ${a.years[i]}. ${exact(a.mab[i])} of them are antibodies`;
 };
 
 const calendarFinding = (snap) => {
@@ -127,7 +127,7 @@ const pathsFinding = (snap) => {
 
 const emaFinding = (snap) => {
   const l = snap.ema.lag;
-  return `Of ${exact(l.matched)} substances approved as new by both FDA and EMA since ${l.since}, FDA approved ${pct(l.fdaFirst / l.matched)} first; the median EU approval came ${Number(quantile(l.lags, 0.5).toFixed(1))} months later`;
+  return `Of ${exact(l.matched)} substances approved as new by both FDA and EMA since ${l.since}, FDA approved ${pct(l.fdaFirst / l.matched)} first. The median EU approval came ${Number(quantile(l.lags, 0.5).toFixed(1))} months later`;
 };
 
 const genericsFinding = (snap) => {
@@ -137,13 +137,13 @@ const genericsFinding = (snap) => {
 
 const patentsFinding = (snap) => {
   const o = snap.orangebook;
-  return `The Orange Book lists ${exact(o.patents)} patents on ${exact(o.applications)} applications; ${titleCase(o.top[0].name)} carries the most, ${exact(o.top[0].patents)}`;
+  return `The Orange Book lists ${exact(o.patents)} patents on ${exact(o.applications)} applications. ${titleCase(o.top[0].name)} carries the most, ${exact(o.top[0].patents)}`;
 };
 
 const biosimilarsFinding = (snap) => {
   const [top, next] = biosimilarReferences(snap);
   const tail = next && next.n === top.n ? `, as many as ${next.inn}` : ', more than any other molecule';
-  return `FDA has approved ${exact(snap.biosimilars.rows.length)} biosimilars since ${biosimilarYears(snap).years[0]}; ${exact(top.n)} copy ${top.inn}${tail}`;
+  return `FDA has approved ${exact(snap.biosimilars.rows.length)} biosimilars since ${biosimilarYears(snap).years[0]}. ${exact(top.n)} of them copy ${top.inn}${tail}`;
 };
 
 export const approvalFindings = (snap) => ({

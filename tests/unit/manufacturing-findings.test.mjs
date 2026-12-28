@@ -29,7 +29,7 @@ test('nitrosamineSeries fills every year from the first nitrosamine recall with 
   assert.deepEqual(s.series.map((x) => [x.key, x.values]), [['sartans', [4, 2, 0, 0]], ['h2', [0, 3, 0, 0]], ['metformin', [0, 0, 0, 0]], ['varenicline', [0, 0, 0, 0]], ['other', [0, 0, 0, 1]]]);
 });
 
-test('potencyCategories counts FDA’s drug-specific nitrosamines in each CPCA category with its intake limit', () => {
+test("potencyCategories counts FDA's drug-specific nitrosamines in each CPCA category with its intake limit", () => {
   assert.deepEqual(CPCA, {
     1: 26.5, 2: 100, 3: 400, 4: 1500, 5: 1500,
   });
@@ -81,9 +81,9 @@ test('elementGrid lays the ICH Q3D PDEs out by element and route', () => {
 
 test('manufacturingFindings state the manufacturing part as numbers', () => {
   const f = manufacturingFindings(snap);
-  assert.equal(f.recalls, 'openFDA lists 100 recalled drug products since 2012; 40% were recalled for lack of sterility assurance');
-  assert.equal(f.nitrosamines, '10 drug recalls since 2018 cite nitrosamines; FDA sets acceptable intakes for 3 drug-specific nitrosamines');
-  assert.equal(f.shortages, '2 drugs are in shortage on FDA’s list, 1 of them injectable, and 1 more is being discontinued');
-  assert.equal(f.excipients, 'FDA’s Inactive Ingredient Database lists 4 excipients in 10 route and dosage form limits; 3 are accepted orally');
+  assert.equal(f.recalls, 'openFDA lists 100 recalled drug products since 2012. Of those, 40% were recalled for lack of sterility assurance');
+  assert.equal(f.nitrosamines, '10 drug recalls since 2018 cite nitrosamines. FDA sets acceptable intakes for 3 drug-specific nitrosamines');
+  assert.equal(f.shortages, "2 drugs are in shortage on FDA's list, 1 of them injectable, and 1 more is being discontinued");
+  assert.equal(f.excipients, "FDA's Inactive Ingredient Database lists 4 excipients in 10 route and dosage form limits. 3 are accepted by mouth");
   assert.equal(f.limits, 'ICH limits residual benzene to 2 ppm and methanol to 3,000 ppm, and oral cadmium and lead to 5 µg a day');
 });

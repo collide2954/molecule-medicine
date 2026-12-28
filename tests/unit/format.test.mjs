@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  exact, compact, pct, usd, decimal, wordy, ordinal, sci, mlog, signed, toCsv, molar, pToMolar, molarToP, perMl, duration, daltons, times, price, longDate, yearOf, seconds, pow10,
+  exact, compact, pct, usd, decimal, wordy, ordinal, sci, mlog, signed, toCsv, molar, pToMolar, molarToP, duration, daltons, times, price, longDate, dataDates, yearOf, seconds, pow10,
 } from '../../src/lib.js';
 
 test('seconds names a span in seconds, minutes, hours or days', () => {
@@ -65,6 +65,8 @@ test('wordy spells out large numbers', () => {
   assert.equal(wordy(21_054_159), '21.1 million');
   assert.equal(wordy(1_240_000_000), '1.24 billion');
   assert.equal(wordy(9_999), '9,999');
+  assert.equal(wordy(999_999_999), '1 billion');
+  assert.equal(wordy(999_999_999_999), '1 trillion');
 });
 
 test('ordinal adds the English suffix', () => {
@@ -114,15 +116,6 @@ test('p values convert to molar and back', () => {
   assert.ok(Number.isNaN(molarToP(0)));
 });
 
-test('perMl writes a plasma concentration from ng/mL in the unit that keeps it between 1 and 1,000', () => {
-  assert.equal(perMl(15), '15 ng/mL');
-  assert.equal(perMl(0.25), '250 pg/mL');
-  assert.equal(perMl(2500), '2.5 µg/mL');
-  assert.equal(perMl(2.5e6), '2.5 mg/mL');
-  assert.equal(perMl(123.456), '123 ng/mL');
-  assert.equal(perMl(null), '—');
-});
-
 test('duration writes hours as minutes, hours, days or years', () => {
   assert.equal(duration(0.25), '15 min');
   assert.equal(duration(6.5), '6.5 h');
@@ -152,6 +145,18 @@ test('price writes unit prices with enough digits to compare them', () => {
   assert.equal(price(12.5), '$12.50');
   assert.equal(price(12345.6), '$12,346');
   assert.equal(price(null), '—');
+});
+
+test('dataDates names one date, or the range when a section is older', () => {
+  assert.equal(dataDates({ generated: '2026-05-03T06:17:00.000Z' }), 'Data as of 3 May 2026');
+  assert.equal(dataDates({
+    generated: '2026-05-03T06:17:00.000Z',
+    asOf: { chembl: '2026-05-03T06:17:00.000Z', trials: '2026-05-03T06:17:00.000Z' },
+  }), 'Data as of 3 May 2026');
+  assert.equal(dataDates({
+    generated: '2026-05-03T06:17:00.000Z',
+    asOf: { chembl: '2026-05-03T06:17:00.000Z', trials: '2026-04-19T06:17:00.000Z' },
+  }), 'Data from 19 April 2026 to 3 May 2026');
 });
 
 test('longDate and yearOf read ISO dates', () => {

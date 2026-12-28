@@ -39,7 +39,7 @@ test('emaSeries stacks EU authorisations by kind', () => {
   assert.deepEqual(emaSeries(snap).series.map((x) => [x.key, x.values]), [['novel', [60, 70]], ['generic', [10, 12]], ['biosimilar', [5, 6]]]);
 });
 
-test('biosimilarYears and biosimilarReferences count FDA’s biosimilars by year and by the molecule they copy', () => {
+test("biosimilarYears and biosimilarReferences count FDA's biosimilars by year and by the molecule they copy", () => {
   assert.deepEqual(biosimilarYears(snap), { years: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026], counts: [1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 1] });
   assert.deepEqual(biosimilarReferences(snap), [{ inn: 'denosumab', n: 2, products: ['Prolia', 'Xgeva'] }, { inn: 'filgrastim', n: 1, products: ['Neupogen'] }, { inn: 'ranibizumab', n: 1, products: ['Lucentis'] }]);
 });
@@ -53,11 +53,11 @@ test('exclusivityLabel and titleCase name Orange Book codes and products for rea
 
 test('approvalFindings state the approvals part as numbers', () => {
   const f = approvalFindings(snap);
-  assert.equal(f.novel, 'Drugs@FDA lists 45 new molecular entities and new biologics approved in 2025; 10 are antibodies');
+  assert.equal(f.novel, 'Drugs@FDA lists 45 new molecular entities and new biologics approved in 2025. 10 of them are antibodies');
   assert.equal(f.calendar, '42.9% of novel approvals since 1990 fell on a Friday, and 21.4% in December');
   assert.equal(f.paths, 'Orphan drugs were 55.6% of novel approvals in 2021 to 2025, against 20% in 1990 to 1994');
-  assert.equal(f.ema, 'Of 10 substances approved as new by both FDA and EMA since 1995, FDA approved 80% first; the median EU approval came 4.5 months later');
+  assert.equal(f.ema, 'Of 10 substances approved as new by both FDA and EMA since 1995, FDA approved 80% first. The median EU approval came 4.5 months later');
   assert.equal(f.generics, 'FDA approved 659 generic drug applications in 2025, and 1,376 since 2024');
-  assert.equal(f.patents, 'The Orange Book lists 6,531 patents on 1,348 applications; Auvelity carries the most, 148');
-  assert.equal(f.biosimilars, 'FDA has approved 4 biosimilars since 2015; 2 copy denosumab, more than any other molecule');
+  assert.equal(f.patents, 'The Orange Book lists 6,531 patents on 1,348 applications. Auvelity carries the most, 148');
+  assert.equal(f.biosimilars, 'FDA has approved 4 biosimilars since 2015. 2 of them copy denosumab, more than any other molecule');
 });

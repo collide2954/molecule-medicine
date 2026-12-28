@@ -27,7 +27,7 @@ import {
 } from './bioactivity.mjs';
 import { almanacNames, almanacScores } from './almanac.mjs';
 import { ddiRows, cipaRows, perDrugMedians } from './adme.mjs';
-import { runSections, toModule } from './sections.mjs';
+import { pickSections, runSections, toModule } from './sections.mjs';
 import {
   chemblStatus, approvedDrugs, atcNames, pages, ringSystemTable, mechanismRecords, targetRecord, classTree, targetClass, moleculeLabel,
 } from './chembl.mjs';
@@ -392,7 +392,7 @@ const orangebook = async () => {
 
 const ema = async () => {
   const rows = emaMedicines(readXlsx(await readFile(await file(FILES.emaMedicines))));
-  if (!rows.length) throw new Error('no human medicines in EMA’s report');
+  if (!rows.length) throw new Error("no human medicines in EMA's report");
   return { ...emaYears(rows, 1995, now.getUTCFullYear() - 1), flags: emaFlags(rows), lag: fdaEmaLag(await novelData(), rows, 1995) };
 };
 
@@ -406,7 +406,7 @@ const SECTIONS = {
   chembl, drugs, chemistry, targets, network, kinome, gtopdb, genetics, structures, activities, agreement, kinetics, almanac, pk, ddi, cipa, trials, reporting, psychoactive, recalls, nitrosamines, shortages, excipients, approvals, orangebook, ema, biosimilars,
 };
 
-const only = process.argv.slice(2).filter((a) => SECTIONS[a]);
+const only = pickSections(SECTIONS, process.argv.slice(2));
 const previous = existsSync(OUT) ? (await import(`${OUT.href}?t=${now.getTime()}`)).default : {};
 const snapshot = await runSections(SECTIONS, { now, previous, only });
 await writeFile(OUT, toModule(snapshot));

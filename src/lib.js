@@ -44,11 +44,12 @@ export const decimal = (v, places = 1) => {
 const WORD_UNITS = [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']];
 
 export const wordy = (n) => {
-  const unit = WORD_UNITS.find(([size]) => n >= size);
-  if (!unit) return exact(n);
-  const v = n / unit[0];
+  const i = WORD_UNITS.findIndex(([size]) => n >= size);
+  if (i < 0) return exact(n);
+  const v = n / WORD_UNITS[i][0];
   const digits = v >= 100 ? 0 : v >= 10 ? 1 : 2;
-  return `${Number(v.toFixed(digits))} ${unit[1]}`;
+  const shown = Number(v.toFixed(digits));
+  return shown === 1000 && i > 0 ? `1 ${WORD_UNITS[i - 1][1]}` : `${shown} ${WORD_UNITS[i][1]}`;
 };
 
 export const ordinal = (n) => {
@@ -106,8 +107,6 @@ const scaled = (units) => (v) => {
 };
 
 export const molar = scaled([[1, 'M'], [1e-3, 'mM'], [1e-6, 'µM'], [1e-9, 'nM'], [1e-12, 'pM'], [1e-15, 'fM']]);
-
-export const perMl = scaled([[1e6, 'mg/mL'], [1e3, 'µg/mL'], [1, 'ng/mL'], [1e-3, 'pg/mL']]);
 
 const tidy = (v) => Number(v.toPrecision(12));
 
@@ -168,6 +167,11 @@ export const longDate = (text) => {
   return d ? `${Number(d)} ${month} ${y}` : `${month} ${y}`;
 };
 
+export const dataDates = ({ generated, asOf = {} }) => {
+  const [first, last] = [Object.values(asOf).sort()[0] ?? generated, generated].map((t) => longDate(String(t).slice(0, 10)));
+  return first === last ? `Data as of ${last}` : `Data from ${first} to ${last}`;
+};
+
 const fold = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export const matches = (text, query) => {
@@ -216,11 +220,11 @@ export const spanTicks = (lo, hi, count = 4) => {
 };
 
 export const LENSES = [
-  { id: 'all', label: 'Everything', hint: 'Every section, from the bench to the bedside' },
-  { id: 'basic', label: 'Basic', hint: 'Molecules, targets, bioactivity, ADME and structural pharmacology' },
-  { id: 'clinical', label: 'Clinical', hint: 'Pharmacokinetics, trials, manufacturing, approvals, labels, use and spending' },
-  { id: 'safety', label: 'Safety', hint: 'Adverse events, signals, toxicology, overdose, recalls and withdrawals' },
-  { id: 'genomics', label: 'Genomics', hint: 'CPIC, star alleles, frequencies, pharmacogenomic labels and HLA' },
+  { id: 'all', label: 'All sections' },
+  { id: 'basic', label: 'Basic' },
+  { id: 'clinical', label: 'Clinical' },
+  { id: 'safety', label: 'Safety' },
+  { id: 'genomics', label: 'Genomics' },
 ];
 
 const LENS_IDS = new Set(LENSES.map((l) => l.id));
@@ -380,8 +384,6 @@ export const zoomDomain = ([a, b], center, factor, [lo, hi], minSpan = 1) => {
 };
 
 export const panDomain = ([a, b], delta, limits) => clampSpan([a + delta, b + delta], limits);
-
-export const easeOut = (t) => 1 - (1 - t) ** 3;
 
 export const spread = (positions, gap, lo, hi) => {
   const order = positions.map((p, i) => ({ p, i })).sort((a, b) => a.p - b.p);
@@ -711,7 +713,7 @@ const RULES = [
   }),
   rule(/^EMEA\/H\/C\/(\d{4,6})$/i, (m) => ({
     type: 'EMA product number', id: `EMEA/H/C/${m[1]}`, db: 'European Medicines Agency', url: `https://www.ema.europa.eu/en/search?search_api_fulltext=${encodeURIComponent(`EMEA/H/C/${m[1]}`)}`,
-    note: 'Agency, procedure type, procedure and product number', parts: [['Procedure', 'H, human medicine; C, centralised'], ['Product', m[1]]],
+    note: 'Agency, procedure type, procedure and product number', parts: [['Procedure', 'H is a human medicine and C a centralized one'], ['Product', m[1]]],
   })),
   rule(/^EU\/3\/(\d{2})\/(\d{3,4})$/i, (m) => ({
     type: 'EU orphan designation', id: `EU/3/${m[1]}/${m[2]}`, db: 'European Commission Community Register of orphan medicinal products', url: `https://www.ema.europa.eu/en/search?search_api_fulltext=${encodeURIComponent(`EU/3/${m[1]}/${m[2]}`)}`,
@@ -754,7 +756,7 @@ const RULES = [
     const ok = expected === Number(m[3]);
     return {
       type: 'CAS Registry Number', id: m[0], db: 'CAS Common Chemistry', url: `https://commonchemistry.cas.org/detail?cas_rn=${m[0]}`,
-      note: 'Up to seven digits, two digits, one check digit', parts: [['Check digit', ok ? `${m[3]}, valid` : `${m[3]} does not match; expected ${expected}`]],
+      note: 'Up to seven digits, two digits, one check digit', parts: [['Check digit', ok ? `${m[3]}, valid` : `${m[3]} does not match the expected ${expected}`]],
     };
   }),
   rule(/^(\d{1,7})-(\d)$/, (m) => {
@@ -762,7 +764,7 @@ const RULES = [
     const ok = expected === Number(m[2]);
     return {
       type: 'LOINC code', id: m[0], db: 'LOINC, Logical Observation Identifiers Names and Codes', url: `https://loinc.org/${m[0]}`,
-      note: 'Code number and a mod 10 check digit', parts: [['Check digit', ok ? `${m[2]}, valid` : `${m[2]} does not match; expected ${expected}`]],
+      note: 'Code number and a mod 10 check digit', parts: [['Check digit', ok ? `${m[2]}, valid` : `${m[2]} does not match the expected ${expected}`]],
     };
   }),
   rule(/^(\d{4})-(5\d{5})-(\d{2})-(\d{2})$/, (m) => ({
@@ -915,7 +917,7 @@ const RULES = [
   }),
   rule(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, (m) => ({
     type: 'SPL set ID', id: m[0].toLowerCase(), db: 'DailyMed structured product labeling', url: `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${m[0].toLowerCase()}`,
-    note: 'A UUID that stays the same across a label’s versions', parts: [],
+    note: "A UUID that stays the same across a label's versions", parts: [],
   })),
   rule(/^HGNC:(\d+)$/i, (m) => ({
     type: 'HGNC gene', id: `HGNC:${m[1]}`, db: 'HUGO Gene Nomenclature Committee', url: `https://www.genenames.org/data/gene-symbol-report/#!/hgnc_id/HGNC:${m[1]}`, note: 'Stable ID behind an approved gene symbol', parts: [],
@@ -932,7 +934,7 @@ const RULES = [
     };
   }),
   rule(/^(?:(?:MIM|OMIM)[:\s#*]*)(\d{6})$/i, (m) => ({
-    type: 'OMIM entry', id: `MIM:${m[1]}`, db: 'Online Mendelian Inheritance in Man', url: `https://www.omim.org/entry/${m[1]}`, note: 'Six digits; the first gives the inheritance class', parts: [],
+    type: 'OMIM entry', id: `MIM:${m[1]}`, db: 'Online Mendelian Inheritance in Man', url: `https://www.omim.org/entry/${m[1]}`, note: 'Six digits. The first gives the inheritance class', parts: [],
   })),
   rule(/^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})(?:-(\d+))?$/, (m) => ({
     type: 'UniProtKB accession', id: m[0], db: 'UniProtKB', url: `https://www.uniprot.org/uniprotkb/${m[1]}/entry`, note: 'Six or ten characters, then an optional isoform number', parts: m[2] ? [['Isoform', m[2]]] : [],

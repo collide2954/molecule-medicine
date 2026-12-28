@@ -43,7 +43,7 @@ test('CAS numbers are checked against their check digit', () => {
   assert.equal(hit.type, 'CAS Registry Number');
   assert.equal(hit.url, 'https://commonchemistry.cas.org/detail?cas_rn=50-78-2');
   assert.equal(part(hit, 'Check digit'), '2, valid');
-  assert.equal(part(identify('50-78-3'), 'Check digit'), '3 does not match; expected 2');
+  assert.equal(part(identify('50-78-3'), 'Check digit'), '3 does not match the expected 2');
 });
 
 test('LOINC codes are checked with the mod 10 check digit', () => {
@@ -54,7 +54,7 @@ test('LOINC codes are checked with the mod 10 check digit', () => {
   assert.equal(hit.type, 'LOINC code');
   assert.equal(hit.url, 'https://loinc.org/2160-0');
   assert.equal(part(hit, 'Check digit'), '0, valid');
-  assert.equal(part(identify('2160-1'), 'Check digit'), '1 does not match; expected 0');
+  assert.equal(part(identify('2160-1'), 'Check digit'), '1 does not match the expected 0');
 });
 
 test('NDCs in each 10-digit layout are padded to the 11-digit billing form', () => {
@@ -154,7 +154,7 @@ test('regulatory citations, chapters and guidelines are named', () => {
 test('EMA product and orphan numbers are recognised', () => {
   const epar = identify('EMEA/H/C/004174');
   assert.equal(epar.type, 'EMA product number');
-  assert.equal(part(epar, 'Procedure'), 'H, human medicine; C, centralised');
+  assert.equal(part(epar, 'Procedure'), 'H is a human medicine and C a centralized one');
   const orphan = identify('EU/3/16/1752');
   assert.equal(orphan.type, 'EU orphan designation');
   assert.equal(part(orphan, 'Year'), '2016');

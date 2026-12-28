@@ -3,7 +3,7 @@ import {
   SOURCES, SOURCE_TITLES, SOURCE_GROUPS, EXAMPLES, LANDMARKS, GENETIC_SUPPORT, ATTRITION, RD_COST, SOLVENTS, ELEMENTS as METALS, LAWS,
 } from './facts.js';
 import {
-  exact, compact, pct, daltons, identify, matches, LENSES, readLens, inLens, lensSearch, toCsv, longDate, soften, decimal, partition, molar, pToMolar, clipLine, pow10, seconds, duration,
+  exact, compact, pct, daltons, identify, matches, LENSES, readLens, inLens, lensSearch, toCsv, longDate, dataDates, soften, decimal, partition, molar, pToMolar, clipLine, pow10, seconds, duration,
 } from './lib.js';
 import {
   linearEdges, logEdges, histogram, summary, quantile,
@@ -23,7 +23,7 @@ import {
   occupancy, operational, operationalSummary, doseRatio, association, washout, curve,
 } from './theory.js';
 import {
-  repeatedDoses, averageSteadyState, accumulation, halfLife,
+  repeatedDoses, averageSteadyState, accumulation, terminalHalfLife,
 } from './pk.js';
 import {
   pkSummary, ddiMatrix, transporterMatrix, perpetrators, cipaSorted,
@@ -38,7 +38,7 @@ import {
   novelSeries, pathShares, calendarRows, lagBins, emaSeries, biosimilarYears, biosimilarReferences, exclusivityLabel, titleCase,
 } from './approvals.js';
 import {
-  hbars, dotplot, stackedArea, waffle, columns, histo, lines, treemap, hexmap, boxes, molgrid, observeFigures, countUp, tipLines, icicle, grid, kinomeMap, network, forest, scatter, rampLegend, curves, heatmap, html,
+  hbars, dotplot, stackedArea, waffle, columns, histo, lines, treemap, hexmap, boxes, molgrid, tip, tipLines, icicle, grid, kinomeMap, network, forest, scatter, rampLegend, curves, heatmap, html,
 } from './charts.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -59,6 +59,7 @@ const h = (tag, props = {}, ...kids) => {
 };
 
 const ext = (href, text, props = {}) => h('a', { href, target: '_blank', rel: 'noopener', ...props }, text);
+const rowLink = (href, text) => ext(href, text, { class: 'rowlink' });
 const fill = (sel, ...nodes) => $(sel).replaceChildren(...nodes);
 const CAT = ['var(--s2)', 'var(--s1)', 'var(--s4)', 'var(--s3)', 'var(--s5)', 'var(--data)', 'var(--data-2)', 'var(--ink-2)'];
 const TILES = ['var(--s2)', 'var(--s1)', 'var(--s4)', 'var(--s3)', 'var(--s5)', 'var(--data)'];
@@ -75,23 +76,38 @@ const BY_ID = new Map(D.map((d) => [d.id, d]));
 
 const state = { query: '', lens: 'all' };
 
-const attachData = (mountSel, name, heads, rows) => {
+const ISO_DAY = /^\d{4}-\d{2}(-\d{2})?$/;
+const tidy = (v) => (typeof v === 'number' && Number.isFinite(v) ? Number(v.toPrecision(12)) : v);
+
+const attachData = (mountSel, name, heads, rawRows) => {
   const caption = $(mountSel).closest('.fig').querySelector('figcaption');
   caption.querySelectorAll('.figdata').forEach((n) => n.remove());
-  const table = h('table', { class: 'data' },
+  const rows = rawRows.map((r) => r.map(tidy));
+  const shown = (v) => {
+    if (v === null || v === undefined) return '—';
+    if (typeof v === 'number') return Number.isInteger(v) ? exact(v) : String(v);
+    return ISO_DAY.test(v) ? longDate(v) : v;
+  };
+  const cell = (v, i) => h('td', {
+    class: typeof v === 'number' ? 'n' : String(v ?? '').length > 24 ? 'long' : null,
+    'data-th': heads[i],
+    'data-empty': v === null || v === '' ? true : null,
+  }, shown(v));
+  const table = h('table', { class: 'data stack' },
     h('thead', {}, h('tr', {}, heads.map((c) => h('th', { scope: 'col' }, c)))),
-    h('tbody', {}, rows.map((r) => h('tr', { 'data-search': r.join(' ') }, r.map((v) => h('td', { class: typeof v === 'number' ? 'n' : null }, v === null ? '—' : typeof v === 'number' ? (Number.isInteger(v) ? exact(v) : String(v)) : v))))));
+    h('tbody', {}, rows.map((r) => h('tr', { 'data-search': r.join(' ') }, r.map(cell)))));
   caption.append(
-    h('span', { class: 'figdata' }, ' ', h('details', { class: 'data' }, h('summary', {}, 'Table'), h('div', { class: 'scroll' }, table))),
+    ' ',
     h('a', { class: 'csv figdata', download: `${name}.csv`, href: `data:text/csv;charset=utf-8,${encodeURIComponent(toCsv(heads, rows))}` }, 'CSV'),
+    h('span', { class: 'figdata' }, ' ', h('details', { class: 'data' }, h('summary', {}, 'Table'), h('div', { class: 'scroll' }, table))),
   );
 };
 
-const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const day = (iso) => longDate(String(iso).slice(0, 10));
 
 const renderHead = () => {
-  $('#stamp').textContent = `Data as of ${day(snapshot.generated)}. Rebuilt every Sunday from ${release(snapshot)} and the other public files listed under Sources.`;
-  for (const node of $$('[data-finding]')) node.textContent = F[node.dataset.finding];
+  $('#stamp').textContent = dataDates(snapshot);
+  for (const node of $$('[data-finding]')) node.textContent = `${F[node.dataset.finding]}.`;
 };
 
 const TYPE_NAMES = {
@@ -102,28 +118,24 @@ const typeName = (t) => TYPE_NAMES[t] ?? String(t).toLowerCase();
 
 const renderLede = () => {
   const C = snapshot.chembl;
-  countUp($('[data-hero="activities"]'), C.activities);
-  const b = (text) => h('b', {}, text);
-  fill('#lede-text',
-    'That is ', release(snapshot), ', released ', longDate(C.date), ': ', b(`${exact(C.compounds)} distinct compounds`), ' measured against ', b(`${exact(C.targets)} targets`),
-    ' in ', exact(C.documents), ' documents. ', b(`${exact(D.length)} of those compounds are approved drugs`), ', counted once each with their salts folded in.');
-  const atcSubstances = Object.keys(C.atc).filter((k) => k.length === 7).length;
-  const items = [
-    ['Approved drugs', exact(D.length)],
-    ['Small molecules', exact(SMALL.length)],
-    ['Antibodies and ADCs', exact(D.filter((d) => /^Antibody/.test(d.type)).length)],
-    ['With a boxed warning', exact(D.filter((d) => d.flags.includes('boxed warning')).length)],
-    ['ATC chemical substances', exact(atcSubstances)],
-    ['Targets in ChEMBL', exact(C.targets)],
-  ];
-  fill('#ticker', ...items.map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, value))));
+  const totals = {
+    activities: C.activities,
+    compounds: C.compounds,
+    targets: C.targets,
+    drugs: D.length,
+    small: SMALL.length,
+    antibodies: D.filter((d) => /^Antibody/.test(d.type)).length,
+    boxed: D.filter((d) => d.flags.includes('boxed warning')).length,
+    atc: Object.keys(C.atc).filter((k) => k.length === 7).length,
+  };
+  for (const node of $$('[data-stat]')) node.textContent = exact(totals[node.dataset.stat]);
 };
 
 const renderApproved = () => {
   const dated = D.filter((d) => d.year);
   const oldest = dated.reduce((a, b) => (b.year < a.year ? b : a));
   const newest = Math.max(...dated.map((d) => d.year));
-  $('#approved-dek').textContent = `The oldest first approval ChEMBL records is ${oldest.year}, for ${drugName(oldest.name)}; the latest in this release is ${newest}. ${exact(D.length - dated.length)} approved drugs carry no year, most of them biologics and vaccine components.`;
+  $('#approved-dek').textContent = `The oldest first approval ChEMBL records is ${oldest.year}, for ${drugName(oldest.name)}. The latest in this release is ${newest}. ${exact(D.length - dated.length)} approved drugs carry no year, most of them biologics and vaccine components.`;
   const groups = typeGroups(snapshot);
   const shown = groups.filter((g) => g.n / D.length >= 0.005);
   const rest = groups.filter((g) => g.n / D.length < 0.005);
@@ -228,14 +240,14 @@ const renderProperties = () => {
   const mw = propertyByDecade(snapshot, 'mw');
   const qed = propertyByDecade(snapshot, 'qed');
   const psa = propertyByDecade(snapshot, 'psa');
-  $('#properties-dek').textContent = `From the ${mw[0].decade}s to the ${mw.at(-1).decade}s the median polar surface area went from ${exact(psa[0].summary.median)} to ${exact(psa.at(-1).summary.median)} Å² and the median QED from ${decimal(qed[0].summary.median, 2)} to ${decimal(qed.at(-1).summary.median, 2)}: newer drugs are larger, more polar and less like the oral drugs QED was fitted to.`;
+  $('#properties-dek').textContent = `From the ${mw[0].decade}s to the ${mw.at(-1).decade}s the median polar surface area went from ${exact(psa[0].summary.median)} to ${exact(psa.at(-1).summary.median)} Å² and the median QED from ${decimal(qed[0].summary.median, 2)} to ${decimal(qed.at(-1).summary.median, 2)}. Newer drugs are larger, more polar and less like the oral drugs QED was fitted to.`;
   for (const [sel, key, label, format, file] of PROPERTIES) drawBoxes(sel, propertyByDecade(snapshot, key), label, format, file);
 };
 
 const renderExtremes = () => {
   const withMw = SMALL.filter((d) => d.p?.mw).sort((a, b) => a.p.mw - b.p.mw);
   const over1k = withMw.filter((d) => d.p.mw > 1000).length;
-  $('#extremes-dek').textContent = `${exact(over1k)} approved small molecules weigh more than 1,000 Da and ${exact(withMw.filter((d) => d.p.mw < 100).length)} less than 100 Da. The structures below are drawn here from ChEMBL’s coordinates, with no image files.`;
+  $('#extremes-dek').textContent = `${exact(over1k)} approved small molecules weigh more than 1,000 Da and ${exact(withMw.filter((d) => d.p.mw < 100).length)} less than 100 Da.`;
   const items = LANDMARKS.map((l) => {
     const d = BY_ID.get(l.id);
     return {
@@ -270,7 +282,7 @@ const renderRings = () => {
   const counts = ringCounts(snapshot);
   const perDrug = DESCRIBED.map((d) => d.chem.rings.length);
   const most = DESCRIBED.reduce((a, b) => (b.chem.rings.length > a.chem.rings.length ? b : a));
-  $('#rings-dek').textContent = `The median approved small molecule has ${summary(perDrug).median} rings; ${exact(perDrug.filter((n) => n === 0).length)} have none, and ${drugName(most.name)} has the most, ${most.chem.rings.length}. ${exact(counts.length)} kinds of ring turn up in all.`;
+  $('#rings-dek').textContent = `The median approved small molecule has ${summary(perDrug).median} rings. ${exact(perDrug.filter((n) => n === 0).length)} have none, and ${drugName(most.name)} has the most, ${most.chem.rings.length}. ${exact(counts.length)} kinds of ring turn up in all.`;
   const top = counts.slice(0, 25);
   dotplot({
     mount: $('#ring-chart'),
@@ -316,7 +328,7 @@ const renderAtoms = () => {
   const shares = elementShares(snapshot).filter((s) => s.n >= 5);
   const metals = DESCRIBED.filter((d) => d.chem.elements.some((e) => !['C', 'N', 'O', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'B', 'Se', 'Si', 'H', 'He', 'Kr', 'Xe'].includes(e))).length;
   const of = (el) => shares.find((s) => s.el === el)?.share ?? 0;
-  $('#atoms-dek').textContent = `Nitrogen is in ${pct(of('N'))} of approved small molecules, oxygen in ${pct(of('O'))} and sulfur in ${pct(of('S'))}; ${exact(metals)} carry a metal. The rise of fluorine tracks its use to block metabolism and tune lipophilicity.`;
+  $('#atoms-dek').textContent = `Nitrogen is in ${pct(of('N'))} of approved small molecules, oxygen in ${pct(of('O'))} and sulfur in ${pct(of('S'))}. ${exact(metals)} carry a metal atom. Fluorine blocks metabolism at the position it sits on and raises lipophilicity.`;
   hbars({
     mount: $('#element-chart'),
     rows: shares.map((s) => ({ key: s.el, label: ELEMENTS[s.el] ?? s.el, values: { share: s.share } })),
@@ -354,7 +366,7 @@ const renderStereo = () => {
   const rows = chiralityByDecade(snapshot);
   const counts = DESCRIBED.map((d) => d.chem.stereo);
   const most = DESCRIBED.reduce((a, b) => (b.chem.stereo > a.chem.stereo ? b : a));
-  $('#stereo-dek').textContent = `${pct(counts.filter((n) => n > 0).length / counts.length)} of approved small molecules have at least one stereocentre; ${drugName(most.name)} has the most, ${most.chem.stereo}. Single enantiomers of older racemates, such as esomeprazole from omeprazole, are the chiral switch.`;
+  $('#stereo-dek').textContent = `${pct(counts.filter((n) => n > 0).length / counts.length)} of approved small molecules have at least one stereocenter. ${drugName(most.name)} has the most, ${most.chem.stereo}. A single enantiomer of an older racemate, such as esomeprazole from omeprazole, is called a chiral switch.`;
   const SEG = [{ key: 'racemic', label: 'racemic mixture', color: 'var(--s1)' }, { key: 'single', label: 'single stereoisomer', color: 'var(--s2)' }, { key: 'achiral', label: 'achiral', color: 'var(--data-2)' }];
   hbars({
     mount: $('#chirality-chart'),
@@ -373,16 +385,16 @@ const renderStereo = () => {
   attachData('#chirality-chart', 'chirality-by-decade', ['Decade', 'Racemic', 'Single stereoisomer', 'Achiral', 'Drugs'], rows.map((r) => [`${r.decade}s`, r.racemic, r.single, r.achiral, r.n]));
   const bins = Array.from({ length: 11 }, (_, k) => ({ k, n: counts.filter((n) => (k === 10 ? n >= 10 : n === k)).length }));
   columns({
-    mount: $('#stereocentre-chart'),
+    mount: $('#stereocenter-chart'),
     rows: bins,
     key: (r) => r.k,
     attr: 'centres',
     label: (r) => (r.k === 10 ? '10+' : String(r.k)),
     value: (r) => r.n,
-    aria: 'Approved small molecules by number of stereocentres',
-    describe: (r) => tipLines(`${exact(r.n)} small molecules`, `${r.k === 10 ? '10 or more' : r.k} ${r.k === 1 ? 'stereocentre' : 'stereocentres'}`),
+    aria: 'Approved small molecules by number of stereocenters',
+    describe: (r) => tipLines(`${exact(r.n)} small molecules`, `${r.k === 10 ? '10 or more' : r.k} ${r.k === 1 ? 'stereocenter' : 'stereocenters'}`),
   });
-  attachData('#stereocentre-chart', 'stereocentres', ['Stereocentres', 'Small molecules'], bins.map((r) => [r.k === 10 ? '10 or more' : r.k, r.n]));
+  attachData('#stereocenter-chart', 'stereocenters', ['Stereocenters', 'Small molecules'], bins.map((r) => [r.k === 10 ? '10 or more' : r.k, r.n]));
 };
 
 const stemOf = (d) => String(d.stem?.stem ?? '').split(/;\s*/).map((s) => s.trim()).filter(Boolean);
@@ -390,7 +402,7 @@ const stemOf = (d) => String(d.stem?.stem ?? '').split(/;\s*/).map((s) => s.trim
 const renderStems = () => {
   const stems = stemCounts(snapshot);
   const smallStem = stems.find((s) => SMALL.some((d) => stemOf(d).includes(s.stem)));
-  $('#stems-dek').textContent = `${exact(stems.length)} distinct stems appear on approved drugs. A stem says what a drug is or does, not who made it: ${stems[0].stem} for ${stems[0].definition.split(':')[0]}, ${smallStem.stem} for ${smallStem.definition}.`;
+  $('#stems-dek').textContent = `${exact(stems.length)} distinct stems appear on approved drugs. A stem names what a drug is or does. ${capital(stems[0].stem)} marks ${stems[0].definition.split(':')[0]}, and ${smallStem.stem} marks ${smallStem.definition}.`;
   const top = stems.slice(0, 25);
   const examples = (stem) => D.filter((d) => stemOf(d).includes(stem)).slice(0, 3).map((d) => drugName(d.name));
   dotplot({
@@ -509,7 +521,7 @@ const renderClasses = () => {
   const cov = TP.coverage;
   const tree = targetHierarchy(snapshot);
   const share = (names) => tree.children.filter((c) => names.includes(c.name)).reduce((n, c) => n + c.value, 0) / tree.value;
-  $('#classes-dek').textContent = `${exact(cov.withTarget)} of ${exact(cov.approved)} approved drugs have at least one molecular target in ChEMBL; ${exact(cov.untargeted)} have a mechanism with no named target, and ${exact(cov.none)} have no mechanism recorded. Enzymes, membrane receptors and ion channels take ${pct(share(['Enzyme', 'Membrane receptor', 'Ion channel']))} of drug–target pairs.`;
+  $('#classes-dek').textContent = `${exact(cov.withTarget)} of ${exact(cov.approved)} approved drugs have at least one molecular target in ChEMBL. ${exact(cov.untargeted)} have a mechanism with no named target, and ${exact(cov.none)} have no mechanism recorded. Enzymes, membrane receptors and ion channels take ${pct(share(['Enzyme', 'Membrane receptor', 'Ion channel']))} of drug–target pairs.`;
   const palette = [...TILES, 'var(--ink-2)'];
   const colors = new Map(tree.children.map((c, i) => [c.name, palette[i] ?? 'var(--muted)']));
   const cells = partition(tree, 4);
@@ -544,7 +556,7 @@ const renderActions = () => {
   const row = (fam) => fa.counts[fa.families.indexOf(fam)] ?? [];
   const total = (r) => r.reduce((a, b) => a + b, 0) || 1;
   const at = (fam, action) => (row(fam)[fa.actions.indexOf(action)] ?? 0) / total(row(fam));
-  $('#actions-dek').textContent = `On GPCRs, ${pct(at('GPCR', 'AGONIST'))} of drug–target pairs are agonists and ${pct(at('GPCR', 'ANTAGONIST'))} antagonists; on ion channels, ${pct(at('Ion channel', 'BLOCKER'))} are blockers, and on enzymes of every kind inhibition is the rule. ChEMBL records ${exact(counts.length)} kinds of action in all.`;
+  $('#actions-dek').textContent = `On GPCRs, ${pct(at('GPCR', 'AGONIST'))} of drug–target pairs are agonists and ${pct(at('GPCR', 'ANTAGONIST'))} antagonists. On ion channels ${pct(at('Ion channel', 'BLOCKER'))} are blockers, and on enzymes of every class the commonest action is inhibition. ChEMBL records ${exact(counts.length)} kinds of action in all.`;
   grid({
     mount: $('#action-chart'),
     rows: fa.families,
@@ -552,7 +564,7 @@ const renderActions = () => {
     values: fa.counts,
     color: 'var(--s2)',
     aria: 'Drug–target pairs by target family and action',
-    describe: (i, j) => tipLines(exact(fa.counts[i][j]), `drug–target pairs: ${fa.families[i]}, ${actionLabel(fa.actions[j])}`, `${pct(fa.counts[i][j] / total(fa.counts[i]))} of the family’s pairs`),
+    describe: (i, j) => tipLines(exact(fa.counts[i][j]), `drug–target pairs: ${fa.families[i]}, ${actionLabel(fa.actions[j])}`, `${pct(fa.counts[i][j] / total(fa.counts[i]))} of the family's pairs`),
   });
   attachData('#action-chart', 'actions-by-family', ['Family', ...fa.actions.map(actionLabel)], fa.families.map((f, i) => [f, ...fa.counts[i]]));
   const top = counts.slice(0, 15);
@@ -622,7 +634,7 @@ const renderNetwork = () => {
   const [first, second] = networkPieces(snapshot);
   const many = (f) => (f.family === 'GPCR' ? 'GPCRs' : `${lower(f.family)}s`);
   const mix = (p) => p.families.slice(0, 2).map((f) => `${exact(f.n)} ${many(f)}`).join(' and ');
-  $('#network-dek').textContent = `The largest connected piece joins ${exact(first.drugs)} drugs to ${exact(first.targets)} targets, among them ${mix(first)}; the second joins ${exact(second.drugs)} drugs to ${exact(second.targets)} targets, ${exact(second.families[0].n)} of them ${many(second.families[0])}. The ${softName(hub.name)} is the largest hub, with ${exact(hub.degree)} drugs, and ${exact(alone)} drug–target pairs stand alone.`;
+  $('#network-dek').textContent = `The largest connected piece joins ${exact(first.drugs)} drugs to ${exact(first.targets)} targets, among them ${mix(first)}. The second joins ${exact(second.drugs)} drugs to ${exact(second.targets)} targets, ${exact(second.families[0].n)} of them ${many(second.families[0])}. The ${softName(hub.name)} is the largest hub, with ${exact(hub.degree)} drugs, and ${exact(alone)} drug–target pairs stand alone.`;
   const legend = [...Object.entries(FAMILY_COLORS).map(([label, color]) => ({ label, color })), { label: 'other targets', color: 'var(--ink-2)' }, { label: 'drugs', color: 'var(--muted)' }];
   network({
     mount: $('#network-chart'),
@@ -654,7 +666,7 @@ const renderGtopdb = () => {
   const all = summary(G.affinities.map((a) => a.value));
   const boxRowsOf = affinityByType(snapshot);
   const vgic = boxRowsOf.find((r) => r.type === 'vgic');
-  $('#gtopdb-dek').textContent = `GtoPdb ${G.version} curates ${exact(G.interactions)} human ligand–target interactions. ${pct(sum(rows, 'none') / sum(rows, 'targets'))} of its targets have no human ligand curated${tr ? `, ${pct(tr.none / tr.targets)} of transporters` : ''}. The median approved drug binds its primary target at ${decimal(all.median, 1)}, about ${nanomolar(all.median)}${vgic ? `; at voltage-gated ion channels the median is ${decimal(vgic.median, 1)}, about ${nanomolar(vgic.median)}` : ''}.`;
+  $('#gtopdb-dek').textContent = `GtoPdb ${G.version} curates ${exact(G.interactions)} human ligand–target interactions. ${pct(sum(rows, 'none') / sum(rows, 'targets'))} of its targets have no human ligand curated${tr ? `, ${pct(tr.none / tr.targets)} of transporters` : ''}. The median approved drug binds its primary target at ${decimal(all.median, 1)}, about ${nanomolar(all.median)}.${vgic ? ` At voltage-gated ion channels the median is ${decimal(vgic.median, 1)}, about ${nanomolar(vgic.median)}.` : ''}`;
   const SEG = [{ key: 'approved', label: 'approved drug among ligands', color: 'var(--s2)' }, { key: 'other', label: 'other ligands only', color: 'var(--data)' }, { key: 'none', label: 'no human ligand curated', color: 'var(--rule)' }];
   hbars({
     mount: $('#gtopdb-chart'),
@@ -736,8 +748,9 @@ const renderEnzymes = () => {
   const ec = ecCounts(snapshot);
   const of = (name) => enz.find((r) => r.name === name)?.drugs ?? 0;
   const kinasesInEc2 = TP.targets.filter((t) => t.family === 'Kinase' && t.ec.some((e) => e.startsWith('2.'))).length;
+  const topEc = [...ec].sort((a, b) => b.targets - a.targets)[0];
   const channels = [...classCounts(snapshot, ['Ion channel'], 2), ...classCounts(snapshot, ['Transporter'], 2)].sort((a, b) => b.drugs - a.drugs || b.targets - a.targets).slice(0, 16);
-  $('#enzymes-dek').textContent = `${exact(of('Cytochrome P450'))} approved drugs act on a cytochrome P450 and ${exact(of('Phosphodiesterase'))} on a phosphodiesterase. By EC number transferases hold the most enzyme targets, ${exact(ec[1].targets)}, ${exact(kinasesInEc2)} of them kinases. Among channels and transporters, the ${softName(channels[0].name)} carry the most drugs, ${exact(channels[0].drugs)}.`;
+  $('#enzymes-dek').textContent = `${exact(of('Cytochrome P450'))} approved drugs act on a cytochrome P450 and ${exact(of('Phosphodiesterase'))} on a phosphodiesterase. By EC number the ${topEc.name} hold the most enzyme targets, ${exact(topEc.targets)}, and ${exact(kinasesInEc2)} of the transferase targets are kinases. Among channels and transporters, the ${softName(channels[0].name)} carry the most drugs, ${exact(channels[0].drugs)}.`;
   classBars('#enzyme-chart', enz, 'Approved drugs by enzyme class', 'enzyme-classes');
   classBars('#ec-chart', ec.map((r) => ({ ...r, name: r.ec, label: `EC ${r.ec} ${r.name}` })), 'Enzyme targets of approved drugs by EC class', 'ec-classes');
   classBars('#channel-chart', channels, 'Approved drugs by ion channel and transporter class', 'channel-classes');
@@ -749,15 +762,15 @@ const renderGenetics = () => {
   const [all, omim] = G.sources;
   const phase = (name) => G.phases.find((p) => p.phase === name);
   const pg = (p) => p.supported / p.total;
-  $('#genetics-dek').textContent = `A drug programme whose target has human genetic support for its indication is ${all.rs.toFixed(1)} times as likely to go from phase I to launch, ${omim.rs.toFixed(1)} times with Mendelian evidence from OMIM. ${pct(pg(phase('Launched')))} of launched target–indication pairs have that support, against ${pct(pg(phase('Phase I')))} in phase I. In ClinVar, ${C.examples[0].symbol} carries the most pathogenic alleles of any gene for an approved-drug target, ${exact(C.examples[0].pathogenic)}.`;
+  $('#genetics-dek').textContent = `A drug program whose target has human genetic support for its indication is ${all.rs.toFixed(1)} times as likely to go from phase I to launch, ${omim.rs.toFixed(1)} times with Mendelian evidence from OMIM. ${pct(pg(phase('Launched')))} of launched target–indication pairs have that support, against ${pct(pg(phase('Phase I')))} in phase I. In ClinVar, ${C.examples[0].symbol} carries the most pathogenic alleles of any gene for an approved-drug target, ${exact(C.examples[0].pathogenic)}.`;
   forest({
     mount: $('#rs-chart'),
     groups: [
       { label: 'By source of genetic evidence', rows: G.sources.map((r) => ({ ...r, key: r.label, mark: r === all })) },
       { label: 'By therapy area, all germline evidence', rows: G.areas.map((r) => ({ ...r, key: r.label })) },
     ],
-    aria: 'Relative success of genetically supported drug programmes by evidence source and therapy area',
-    describe: (r) => tipLines(`relative success ${r.rs.toFixed(2)}`, r.label, `95% CI ${r.lo.toFixed(2)} to ${r.hi.toFixed(2)}`, `${exact(r.launched)} of ${exact(r.supported)} supported programmes launched`),
+    aria: 'Relative success of genetically supported drug programs by evidence source and therapy area',
+    describe: (r) => tipLines(`relative success ${r.rs.toFixed(2)}`, r.label, `95% CI ${r.lo.toFixed(2)} to ${r.hi.toFixed(2)}`, `${exact(r.launched)} of ${exact(r.supported)} supported programs launched`),
   });
   attachData('#rs-chart', 'genetic-support', ['Group', 'Label', 'Relative success', 'Lower 95%', 'Upper 95%', 'Launched', 'Supported'], [...G.sources.map((r) => ['evidence source', r.label, r.rs, r.lo, r.hi, r.launched, r.supported]), ...G.areas.map((r) => ['therapy area', r.label, r.rs, r.lo, r.hi, r.launched, r.supported])]);
   const shares = (key) => C.binned[key].map((n) => n / C[key].genes);
@@ -787,7 +800,7 @@ const renderKinome = () => {
   const total = K.inhibitors.length * K.kinases.length;
   const measured = K.pkd.flat().filter((v) => v !== null).length;
   const approved = order.map((i) => K.inhibitors[i]).filter((r) => r.approved);
-  $('#kinome-dek').textContent = `${exact(approved.length)} of the ${exact(K.inhibitors.length)} inhibitors are approved drugs. ${pct(measured / total)} of the ${exact(total)} inhibitor–kinase pairs gave a measurable Kd; the rest showed no binding at 10 µM. Of the approved drugs, ${kinName(approved[0])} is the most selective, S(3 µM) ${decimal(approved[0].s3, 3)}, and ${kinName(approved.at(-1))} the least, ${decimal(approved.at(-1).s3, 2)}.`;
+  $('#kinome-dek').textContent = `${exact(approved.length)} of the ${exact(K.inhibitors.length)} inhibitors are approved drugs. ${pct(measured / total)} of the ${exact(total)} inhibitor–kinase pairs gave a measurable Kd. The rest showed no binding at 10 µM. Of the approved drugs, ${kinName(approved[0])} is the most selective, S(3 µM) ${decimal(approved[0].s3, 3)}, and ${kinName(approved.at(-1))} the least, ${decimal(approved.at(-1).s3, 2)}.`;
   kinomeMap({
     mount: $('#kinome-chart'),
     rows: order.map((i) => ({ label: kinName(K.inhibitors[i]), mark: K.inhibitors[i].approved })),
@@ -840,7 +853,7 @@ const renderStructures = () => {
   const year = lastFullYear(snapshot);
   const at = (key, y) => P.methods[key][P.years.indexOf(y)] ?? 0;
   const active = G.states.Active ?? 0;
-  $('#structures-dek').textContent = `Electron microscopy gave ${exact(at('Electron microscopy', year))} structures in ${year}, against ${exact(at('Electron microscopy', year - 10))} in ${year - 10}; X-ray crystallography gave ${exact(at('X-ray', year))}. GPCRdb holds ${exact(G.total)} GPCR structures of ${exact(G.receptors)} receptors, ${pct(active / G.total)} in an active state and ${exact(G.signalling['G protein'] ?? 0)} with a G protein bound.`;
+  $('#structures-dek').textContent = `Electron microscopy gave ${exact(at('Electron microscopy', year))} structures in ${year}, against ${exact(at('Electron microscopy', year - 10))} in ${year - 10}. X-ray crystallography gave ${exact(at('X-ray', year))}. GPCRdb holds ${exact(G.total)} GPCR structures of ${exact(G.receptors)} receptors, ${pct(active / G.total)} in an active state and ${exact(G.signalling['G protein'] ?? 0)} with a G protein bound.`;
   const METHODS = [['X-ray', 'var(--s2)'], ['Electron microscopy', 'var(--s1)'], ['NMR', 'var(--s4)'], ['Other', 'var(--data-2)']];
   stackedArea({
     mount: $('#pdb-chart'),
@@ -887,7 +900,7 @@ const renderRecord = () => {
   const whole = A3.formats.filter((f) => /cell-based|organism-based|tissue-based/.test(f.format)).reduce((n, f) => n + f.n, 0);
   const protein = A3.formats.find((f) => f.format === 'single protein format')?.n ?? 0;
   const assays = A3.assays.map((a) => `${pct(a.n / A3.total)} ${ASSAY_TYPES[a.type] ?? a.type}`).slice(0, 3).join(', ');
-  $('#record-dek').textContent = `By assay type, ${assays}. ${pct(whole / A3.total)} of records come from cells, tissues or whole organisms and ${pct(protein / A3.total)} from a single purified protein. ${exact(A3.duplicates)} are flagged as potential duplicates and ${exact(warned)} carry a data-validity warning. ${exact(A3.phantomKinetics)} kon and k_off rows, from BindingDB patent records, hold no value at all.`;
+  $('#record-dek').textContent = `${release(snapshot)} was released on ${day(snapshot.chembl.date)} and draws on ${exact(snapshot.chembl.documents)} documents. By assay type, ${assays}. ${pct(whole / A3.total)} of records come from cells, tissues or whole organisms and ${pct(protein / A3.total)} from a single purified protein. ${exact(A3.duplicates)} are flagged as potential duplicates and ${exact(warned)} carry a data-validity warning. ${exact(A3.phantomKinetics)} kon and k_off rows come from BindingDB patent records and hold no value.`;
   const types = A3.types.slice(0, 20);
   dotplot({
     mount: $('#type-chart'),
@@ -941,7 +954,7 @@ const BINS = Array.from({ length: 19 }, (_, i) => 3 + i / 2);
 const renderPotency = () => {
   const median = (type) => medianBin(A3.byType.find((t) => t.type === type)?.bins ?? []);
   const [m1, m2, m3] = A3.molecules;
-  $('#potency-dek').textContent = `Binding constants sit higher than screening potencies: Ki values centre on pChEMBL ${median('Ki')} to ${median('Ki') + 0.5} and IC50s on ${median('IC50')} to ${median('IC50') + 0.5}, while the “potency” values of PubChem’s quantitative screens centre on ${median('Potency')} to ${median('Potency') + 0.5}. The most-measured molecules are ${drugName(m1.name)}, ${drugName(m2.name)} and ${drugName(m3.name)}, with ${exact(m1.n)}, ${exact(m2.n)} and ${exact(m3.n)} pChEMBL values.`;
+  $('#potency-dek').textContent = `Binding constants sit higher than screening potencies. Ki values center on pChEMBL ${median('Ki')} to ${median('Ki') + 0.5} and IC50s on ${median('IC50')} to ${median('IC50') + 0.5}, while the "potency" values of PubChem's quantitative screens center on ${median('Potency')} to ${median('Potency') + 0.5}. The most-measured molecules are ${drugName(m1.name)}, ${drugName(m2.name)} and ${drugName(m3.name)}, with ${exact(m1.n)}, ${exact(m2.n)} and ${exact(m3.n)} pChEMBL values.`;
   const series = A3.byType.map((t, i) => {
     const counts = new Map(t.bins);
     const total = t.bins.reduce((n, [, c]) => n + c, 0) || 1;
@@ -997,7 +1010,7 @@ const renderEfficiency = () => {
   const heavy = summary(points.map((p) => p.heavy)).median;
   const lles = points.filter((p) => p.lle !== null);
   const lle = summary(lles.map((p) => p.lle)).median;
-  $('#efficiency-dek').textContent = `${exact(points.length)} approved drug–target affinities in GtoPdb match a ChEMBL structure. The median drug has ${exact(heavy)} heavy atoms and a lipophilic ligand efficiency of ${decimal(lle, 1)}; ${pct(lles.filter((p) => p.lle >= 5).length / lles.length)} reach an LLE of 5, which Leeson and Springthorpe put forward as a goal for leads.`;
+  $('#efficiency-dek').textContent = `${exact(points.length)} approved drug–target affinities in GtoPdb match a ChEMBL structure. The median drug has ${exact(heavy)} heavy atoms and a lipophilic ligand efficiency of ${decimal(lle, 1)}. ${pct(lles.filter((p) => p.lle >= 5).length / lles.length)} of the drugs reach an LLE of 5, which Leeson and Springthorpe put forward as a goal for leads.`;
   const xd = [0, Math.max(...points.map((p) => p.heavy)) + 5];
   const yd = [3, 12];
   const refs = [0.3, 0.5].map((le) => ({ ...clipLine(le / 1.37, 0, xd, yd), label: `LE ${le}` }));
@@ -1040,7 +1053,7 @@ const renderAgreement = () => {
   const s = agreementStats(snapshot, 'klaeger');
   const k = agreementStats(snapshot, 'karaman');
   const pairs = snapshot.agreement.klaeger.pairs;
-  $('#agreement-dek').textContent = `KINOMEscan binds recombinant kinase domains; kinobeads compete for native kinases in cell lysate. Across ${exact(s.n)} shared pairs, KINOMEscan reads ${decimal(10 ** s.bias, 1)} times tighter on average, the limits of agreement run from ${minus(s.lo, 2)} to ${minus(s.hi, 2)} log units and Spearman’s ρ is ${decimal(s.spearman, 2)}. A caution on counting: Davis 2011 repeats ${pct(k.identical / k.n)} of the Kd values it shares with Karaman 2008 to two decimals, so ChEMBL holds those ${exact(k.identical)} measurements twice.`;
+  $('#agreement-dek').textContent = `KINOMEscan binds recombinant kinase domains, and kinobeads compete for native kinases in cell lysate. Across ${exact(s.n)} shared pairs, ${s.bias >= 0 ? 'KINOMEscan' : 'kinobeads'} reads ${decimal(10 ** Math.abs(s.bias), 1)} times tighter on average, the limits of agreement run from ${minus(s.lo, 2)} to ${minus(s.hi, 2)} log units and Spearman's ρ is ${decimal(s.spearman, 2)}. Davis 2011 repeats ${pct(k.identical / k.n)} of the Kd values it shares with Karaman 2008 to two decimals, so ChEMBL holds those ${exact(k.identical)} measurements twice.`;
   const d = [3, 11];
   scatter({
     mount: $('#agree-chart'),
@@ -1093,7 +1106,7 @@ const renderKinetics = () => {
   const longest = rows.reduce((a, b) => (b.residence > a.residence ? b : a));
   const tight = rows.filter((r) => r.pkd >= 8 && r.pkd < 9);
   const spread = tight.length > 1 ? Math.max(...tight.map((r) => r.residence)) / Math.min(...tight.map((r) => r.residence)) : 1;
-  $('#kinetics-dek').textContent = `Residence time, one over koff, runs from ${seconds(Math.min(...rows.map((r) => r.residence)))} to ${seconds(longest.residence)}; the longest-lived complex is ${longest.name ? drugName(longest.name) : longest.molecule} on ${softName(longest.targetName)}. Affinity does not fix it: among the ${exact(tight.length)} pairs with a pKD between 8 and 9, residence times differ ${exact(Math.round(spread))}-fold.`;
+  $('#kinetics-dek').textContent = `Residence time, one over koff, runs from ${seconds(Math.min(...rows.map((r) => r.residence)))} to ${seconds(longest.residence)}. The longest-lived complex is ${longest.name ? drugName(longest.name) : longest.molecule} on ${softName(longest.targetName)}. Among the ${exact(tight.length)} pairs with a pKD between 8 and 9, residence times still differ ${exact(Math.round(spread))}-fold.`;
   const xd = [Math.floor(Math.min(...rows.map((r) => r.logKon))), Math.ceil(Math.max(...rows.map((r) => r.logKon)))];
   const yd = [Math.floor(Math.min(...rows.map((r) => r.logKoff))), Math.ceil(Math.max(...rows.map((r) => r.logKoff)))];
   scatter({
@@ -1165,7 +1178,7 @@ const drawOccupancy = () => {
     describe: (i) => tipLines(`agonist ${molar(10 ** occ[i].x)}`, `occupied ${pct(occ[i].y)}`, `response ${pct(resp[i].y)}`, `with antagonist ${pct(shifted[i].y)}`),
   });
   attachData('#occupancy-chart', 'operational-model', ['Log agonist', 'Occupied', 'Response', 'Response with antagonist'], occ.map((p, i) => [p.x, Number(p.y.toFixed(4)), Number(resp[i].y.toFixed(4)), Number(shifted[i].y.toFixed(4))]));
-  $('#occupancy-out').textContent = `EC50 ${molar(s.ec50)}, Emax ${pct(s.emax)} of the system maximum; ${pct(s.occupancyAtEc50)} of receptors are occupied at the EC50, so ${s.occupancyAtEc50 < 0.5 ? 'the tissue has a receptor reserve' : 'there is no receptor reserve'}. With the antagonist at ${molar(b)}, the dose ratio is ${decimal(dr, 1)}, a shift of ${decimal(Math.log10(dr), 2)} log units.`;
+  $('#occupancy-out').textContent = `EC50 ${molar(s.ec50)}, Emax ${pct(s.emax)} of the system maximum. ${pct(s.occupancyAtEc50)} of receptors are occupied at the EC50, so ${s.occupancyAtEc50 < 0.5 ? 'the tissue has a receptor reserve' : 'there is no receptor reserve'}. With the antagonist at ${molar(b)}, the dose ratio is ${decimal(dr, 1)}, a shift of ${decimal(Math.log10(dr), 2)} log units.`;
 };
 
 const drawBinding = () => {
@@ -1192,7 +1205,7 @@ const drawBinding = () => {
     describe: (i) => tipLines(`${pct(points[i].y)} bound`, `${decimal(points[i].x, 1)} min`, points[i].x <= inc ? 'ligand present' : 'after washout'),
   });
   attachData('#binding-chart', 'binding-time-course', ['Minutes', 'Bound'], points.map((p) => [p.x, Number(p.y.toFixed(4))]));
-  $('#binding-out').textContent = `KD ${molar(koff / kon)}; residence time ${seconds(1 / koff)}, half-life ${seconds(Math.LN2 / koff)}. ${pct(atEnd)} of receptors are bound after ${inc} min, against ${pct(c / (c + koff / kon))} at equilibrium, and ${pct(after)} are still bound ${inc} min after washout.`;
+  $('#binding-out').textContent = `KD ${molar(koff / kon)}, residence time ${seconds(1 / koff)}, half-life ${seconds(Math.LN2 / koff)}. ${pct(atEnd)} of receptors are bound after ${inc} min, against ${pct(c / (c + koff / kon))} at equilibrium, and ${pct(after)} are still bound ${inc} min after washout.`;
 };
 
 const renderTheory = () => {
@@ -1213,7 +1226,7 @@ const renderCombinations = () => {
   const sm = summary(scores);
   const worst = topPairs(snapshot, 1, -1)[0];
   const traced = worst.a === 'ifosfamide' && worst.b === 'oxaliplatin';
-  $('#combinations-dek').textContent = `Each score is NCI’s: a combination well’s growth against the Bliss expectation from single-drug wells on the same plate, averaged over up to ${exact(M.cells)} cell lines. The middle half of pairs score between ${minus(sm.q1)} and ${minus(sm.q3)} points, close to additive. Scores far below zero can come from one plate: ${worst.a} with ${worst.b} scores ${minus(worst.score)}${traced ? ', and on the MCF7 plate that paired them, ifosfamide’s single-drug wells grew 44 to 82% of control though the prodrug, which needs liver enzymes to act, barely slows MCF7 cells on other plates' : ''}.`;
+  $('#combinations-dek').textContent = `Each score is NCI's own, the growth in a combination well against the Bliss expectation from the single-drug wells on the same plate, averaged over up to ${exact(M.cells)} cell lines. The middle half of pairs score between ${minus(sm.q1)} and ${minus(sm.q3)} points, close to additive. A score far below zero can come from one plate. ${capital(worst.a)} with ${worst.b} scores ${minus(worst.score)}${traced ? ", and on the MCF7 plate that paired them, ifosfamide's single-drug wells grew 44 to 82% of control. Ifosfamide is a prodrug that needs liver enzymes to act, and it barely slows MCF7 cells on other plates" : ''}.`;
   const scale = 20;
   heatmap({
     mount: $('#combo-chart'),
@@ -1268,7 +1281,7 @@ const renderPk = () => {
   const fs = snapshot.pk.f.map((d) => d.median);
   const longest = snapshot.pk.halfLife.reduce((a, b) => (b.median > a.median ? b : a));
   const fus = snapshot.pk.ppb.map((d) => Math.max(0.0001, 1 - d.median / 100));
-  $('#pk-dek').textContent = `Half of the approved drugs with a human value in ChEMBL reach the circulation at ${decimal(s.f.median, 0)}% or more of an oral dose, and ${pct(fs.filter((v) => v < 10).length / fs.length)} at less than 10%. The middle half of half-lives run from ${duration(s.halfLife.q1)} to ${duration(s.halfLife.q3)}; the longest is ${DRUG_NAME.get(longest.id) ?? longest.id}, at ${duration(longest.median)}. ${pct(fus.filter((v) => v < 0.01).length / fus.length)} of drugs with a protein-binding value are more than 99% bound.`;
+  $('#pk-dek').textContent = `Half of the approved drugs with a human value in ChEMBL reach the circulation at ${decimal(s.f.median, 0)}% or more of an oral dose, and ${pct(fs.filter((v) => v < 10).length / fs.length)} at less than 10%. The middle half of half-lives run from ${duration(s.halfLife.q1)} to ${duration(s.halfLife.q3)}. The longest is ${DRUG_NAME.get(longest.id) ?? longest.id}, at ${duration(longest.median)}. ${pct(fus.filter((v) => v < 0.01).length / fus.length)} of drugs with a protein-binding value are more than 99% bound.`;
   const fEdges = linearEdges(0, 100, 10);
   const fCounts = histogram(fs, fEdges);
   histo({
@@ -1320,7 +1333,7 @@ const drawPk = () => {
   const p = {
     dose, f, ka, ke, v,
   };
-  const half = halfLife(cl, v);
+  const half = terminalHalfLife(ka, cl, v);
   const span = Math.min(336, Math.max(6 * half, 4 * tau));
   const points = Array.from({ length: 241 }, (_, i) => {
     const time = (span * i) / 240;
@@ -1345,7 +1358,10 @@ const drawPk = () => {
     describe: (i) => tipLines(`${decimal(points[i].y, 2)} mg/L`, `${decimal(points[i].x, 1)} h after the first dose`),
   });
   attachData('#pk-chart', 'pk-simulation', ['Hours', 'mg/L'], points.map((pt) => [pt.x, Number(pt.y.toFixed(4))]));
-  $('#pk-out').textContent = `The half-life is ${duration(half)}; with a dose every ${tau} h the drug accumulates ${decimal(accumulation(ke, tau), 2)}-fold. At steady state, reached to 90% after ${duration(3.32 * half)}, the average is ${decimal(cavg, 2)} mg/L, the peak ${decimal(Math.max(...window), 2)} and the trough ${decimal(Math.min(...window), 2)} mg/L.`;
+  const [peak, trough] = [Math.max(...window), Math.min(...window)];
+  const digits = Math.min(cavg, peak, trough) < 1 ? 3 : 2;
+  const mgl = (y) => decimal(y, digits);
+  $('#pk-out').textContent = `The half-life is ${duration(half)}. With a dose every ${tau} h the drug accumulates ${decimal(accumulation(Math.LN2 / half, tau), 2)}-fold. At steady state, reached to 90% after ${duration(3.32 * half)}, the average is ${mgl(cavg)} mg/L, the peak ${mgl(peak)} and the trough ${mgl(trough)} mg/L.`;
 };
 
 const renderSimulator = () => drawPk();
@@ -1361,7 +1377,7 @@ const renderDdi = () => {
   const at = (system, label) => m.counts[m.systems.indexOf(system)][m.categories.indexOf(label)];
   const cyp3a = m.categories.reduce((n, c) => n + at('3A', c), 0);
   const all = m.counts.flat().reduce((a, b) => a + b, 0);
-  $('#ddi-dek').textContent = `CYP3A carries ${pct(cyp3a / all)} of the enzyme entries in FDA’s table. ${capital(top[0].drug)} has the most listed inhibition and induction, ${top[0].n} entries, then ${top[1].drug} and ${top[2].drug}. Among transporters, ${exact(t.counts[t.systems.indexOf('P-gp')][0])} drugs are listed as P-gp inhibitors and ${exact(t.counts[t.systems.indexOf('OATP1B1')][1])} as OATP1B1 substrates.`;
+  $('#ddi-dek').textContent = `CYP3A carries ${pct(cyp3a / all)} of the enzyme entries in FDA's table. ${capital(top[0].drug)} has the most listed inhibition and induction, ${top[0].n} entries, then ${top[1].drug} and ${top[2].drug}. Among transporters, ${exact(t.counts[t.systems.indexOf('P-gp')][0])} drugs are listed as P-gp inhibitors and ${exact(t.counts[t.systems.indexOf('OATP1B1')][1])} as OATP1B1 substrates.`;
   grid({
     mount: $('#ddi-chart'),
     rows: m.systems.map((s) => `CYP${s}`),
@@ -1397,10 +1413,10 @@ const renderDdi = () => {
     aria: 'Drugs with the most CYP and transporter inhibition and induction',
     describe: (r) => {
       const p = shown.find((x) => x.drug === r.key);
-      return tipLines(plural(p.n, 'entry', 'entries'), p.drug, p.links.map((l) => `${l.system} ${l.strength === 'transporter' ? '' : `${l.strength} `}${l.role}`).join('; '));
+      return tipLines(plural(p.n, 'entry', 'entries'), p.drug, p.links.map((l) => `${l.system} ${l.strength === 'transporter' ? '' : `${l.strength} `}${l.role}`).join(', '));
     },
   });
-  attachData('#perpetrator-chart', 'interaction-perpetrators', ['Drug', 'Entries', 'Interactions'], top.map((p) => [p.drug, p.n, p.links.map((l) => `${l.system} ${l.strength} ${l.role}`).join('; ')]));
+  attachData('#perpetrator-chart', 'interaction-perpetrators', ['Drug', 'Entries', 'Interactions'], top.map((p) => [p.drug, p.n, p.links.map((l) => `${l.system} ${l.strength} ${l.role}`).join(', ')]));
 };
 
 const renderCipa = () => {
@@ -1408,7 +1424,7 @@ const renderCipa = () => {
   const currents = Object.keys(rows[0].margin);
   const lowCa = rows.filter((r) => r.risk === 'low' && r.margin.ICaL !== null).reduce((a, b) => (b.margin.ICaL < a.margin.ICaL ? b : a));
   const highHerg = rows.filter((r) => r.risk === 'high').reduce((a, b) => (b.margin.hERG < a.margin.hERG ? b : a));
-  $('#cipa-dek').textContent = `CiPA judges a drug by the currents it blocks at therapeutic exposure, not by hERG alone. ${capital(lowCa.drug)} blocks the L-type calcium current at ${lowCa.margin.ICaL} times its free Cmax and is low risk despite a hERG margin of ${lowCa.margin.hERG}; ${highHerg.drug}, high risk, blocks hERG at ${highHerg.margin.hERG} times its free Cmax.`;
+  $('#cipa-dek').textContent = `CiPA judges a drug by every current it blocks at therapeutic exposure. ${capital(lowCa.drug)} blocks the L-type calcium current at ${lowCa.margin.ICaL} times its free Cmax and is low risk despite a hERG margin of ${lowCa.margin.hERG}. ${capital(highHerg.drug)}, high risk, blocks hERG at ${highHerg.margin.hERG} times its free Cmax.`;
   const shade = (v) => heatShade(Math.max(0, 4 - Math.log10(v)), 5);
   grid({
     mount: $('#cipa-chart'),
@@ -1486,7 +1502,7 @@ const renderDesign = () => {
   const at = (g, f) => d.shares[gi(g)][d.features.findIndex((x) => x.key === f)];
   const small = (g) => e.shares[gi(g)][0] + e.shares[gi(g)][1];
   const large = (g) => e.shares[gi(g)][4] + e.shares[gi(g)][5];
-  $('#design-dek').textContent = `From phase 1 to phase 3 the share randomized rises from ${pct(at('p1', 'randomized'))} to ${pct(at('p3', 'randomized'))}, and the share with a placebo arm from ${pct(at('p1', 'placebo'))} to ${pct(at('p3', 'placebo'))}. Industry leads ${pct(at('p1', 'industry'))} of phase 1 trials and ${pct(at('p4', 'industry'))} of phase 4. ${pct(small('p1'))} of phase 1 trials enrol 50 people or fewer, and ${pct(large('p3'))} of phase 3 trials more than 300. Of completed trials, ${pct(at('p3', 'results'))} in phase 3 have posted results and ${pct(at('p1', 'results'))} in phase 1, which the law does not require to report.`;
+  $('#design-dek').textContent = `From phase 1 to phase 3 the share randomized rises from ${pct(at('p1', 'randomized'))} to ${pct(at('p3', 'randomized'))}, and the share with a placebo arm from ${pct(at('p1', 'placebo'))} to ${pct(at('p3', 'placebo'))}. Industry leads ${pct(at('p1', 'industry'))} of phase 1 trials and ${pct(at('p4', 'industry'))} of phase 4. ${pct(small('p1'))} of phase 1 trials enroll 50 people or fewer, and ${pct(large('p3'))} of phase 3 trials more than 300. Of completed trials, ${pct(at('p3', 'results'))} in phase 3 have posted results and ${pct(at('p1', 'results'))} in phase 1, which the law does not require to report.`;
   const whole = (v) => String(Math.round(v * 100));
   grid({
     mount: $('#design-chart'),
@@ -1530,7 +1546,7 @@ const renderReporting = () => {
   const by = Object.fromEntries(list.map((c) => [c.key, c]));
   const cert = R.groups.find((g) => g.key === 'certified');
   const month = (m) => (m === null ? 'none yet' : String(m));
-  $('#reporting-dek').textContent = `A year after primary completion, ${pct(by.industry.at12)} of industry trials had submitted results, against ${pct(by.federal.at12)} of NIH and other federal trials and ${pct(by.other.at12)} of those led by universities, hospitals and others; half had submitted by months ${month(by.industry.median)}, ${month(by.federal.median)} and ${month(by.other.median)}. The ${exact(cert.n)} trials that filed a certification or extension request to delay, ${exact(cert.sponsors.industry)} of them industry’s, are not in those shares. By ${day(R.asOf)}, ${pct(1 - by.industry.ever)} of industry trials and ${pct(1 - by.other.ever)} of academic and other trials still had none. DeVito et al. counted 40.9% on time among trials due by September 2019.`;
+  $('#reporting-dek').textContent = `A year after primary completion, ${pct(by.industry.at12)} of industry trials had submitted results, against ${pct(by.federal.at12)} of NIH and other federal trials and ${pct(by.other.at12)} of those led by universities, hospitals and others. Half had submitted by months ${month(by.industry.median)}, ${month(by.federal.median)} and ${month(by.other.median)}. The ${exact(cert.n)} trials that filed a certification or extension request to delay are not in those shares, and ${exact(cert.sponsors.industry)} of those trials are industry's. By ${day(R.asOf)}, ${pct(1 - by.industry.ever)} of industry trials and ${pct(1 - by.other.ever)} of academic and other trials still had none. DeVito et al. counted 40.9% on time among trials due by September 2019.`;
   curves({
     mount: $('#reporting-chart'),
     series: list.map((c) => ({ label: c.label, color: SPONSOR_COLORS[c.key], points: c.points })),
@@ -1553,7 +1569,7 @@ const renderAttrition = () => {
   const onc = A.groups.find((g) => g.label === 'Oncology');
   const all = [...A.groups, A.overall, A.withoutOncology];
   const byPhase = A.estimates.find((x) => x.label === 'Wong 2019, phase by phase');
-  $('#attrition-dek').textContent = `Path by path, Wong et al. estimate that ${A.overall.p1a}% of programs in phase 1 reach approval; counted phase by phase, as earlier studies did, ${byPhase.p1a}%. Oncology’s rate was ${onc.p1a}%, against ${A.oncology.prior}% in earlier studies; year by year it fell to ${A.oncology.byYear[2012]}% in 2012, then rose to ${A.oncology.byYear[2014]}% in 2014 and ${A.oncology.byYear[2015]}% in 2015. Oncology programs that chose patients by biomarker reached approval ${A.biomarker.with}% of the time, against ${A.biomarker.without}% without, in 2005 to 2015, and orphan programs ${A.orphan.overall}%. Counting the failures, a new drug cost a median $${Math.round(w.median)} million in 2018 dollars, across the ${w.withData} of ${w.approvals} FDA approvals of 2009 to 2018 with public figures, and an average $${(dm.capitalized / 1000).toFixed(2)} billion in 2013 dollars in a survey of ${dm.firms} firms.`;
+  $('#attrition-dek').textContent = `Path by path, Wong et al. estimate that ${A.overall.p1a}% of programs in phase 1 reach approval. Counted phase by phase, as earlier studies did, the rate is ${byPhase.p1a}%. Oncology's rate was ${onc.p1a}%, against ${A.oncology.prior}% in earlier studies. Year by year it fell to ${A.oncology.byYear[2012]}% in 2012, then rose to ${A.oncology.byYear[2014]}% in 2014 and ${A.oncology.byYear[2015]}% in 2015. Oncology programs that chose patients by biomarker reached approval ${A.biomarker.with}% of the time, against ${A.biomarker.without}% without, in 2005 to 2015, and orphan programs ${A.orphan.overall}%. With the failures counted in, a new drug cost a median $${Math.round(w.median)} million in 2018 dollars, across the ${w.withData} of ${w.approvals} FDA approvals of 2009 to 2018 with public figures, and an average $${(dm.capitalized / 1000).toFixed(2)} billion in 2013 dollars in a survey of ${dm.firms} firms.`;
   const pathsOf = (label) => all.find((g) => g.label === label)?.paths;
   forest({
     mount: $('#attrition-chart'),
@@ -1631,7 +1647,7 @@ const renderPsychedelics = () => {
   const by = Object.fromEntries([...psy, ...can].map((s) => [s.key, s]));
   const late = (s) => s.phases.p3 + s.phases.p23;
   const cbd = peakOf(by.cbd);
-  $('#psychedelics-dek').textContent = `ClinicalTrials.gov lists ${exact(by.psilocybin.trials)} interventional trials of psilocybin, ${exact(late(by.psilocybin))} of them in phase 3 or 2/3; ${exact(by.mdma.trials)} of MDMA, ${exact(late(by.mdma))} late-phase; and ${exact(by.lsd.trials)} of LSD, ${exact(late(by.lsd))} late-phase. Ketamine and esketamine have ${exact(by.ketamine.trials)} trials in depression. Among cannabinoids, ${exact(by.cbd.trials)} trials name cannabidiol, and the most started in ${cbd.x}, ${exact(cbd.y)} of them. The lines end with ${last}; the totals include trials planned to start later.`;
+  $('#psychedelics-dek').textContent = `ClinicalTrials.gov lists ${exact(by.psilocybin.trials)} interventional trials of psilocybin, ${exact(late(by.psilocybin))} of them in phase 3 or 2/3. It lists ${exact(by.mdma.trials)} of MDMA, ${exact(late(by.mdma))} of them late-phase, and ${exact(by.lsd.trials)} of LSD, ${exact(late(by.lsd))} late-phase. Ketamine and esketamine have ${exact(by.ketamine.trials)} trials in depression. Among cannabinoids, ${exact(by.cbd.trials)} trials name cannabidiol, and the most started in ${cbd.x}, ${exact(cbd.y)} of them. The lines end with ${last}, and the totals include trials planned to start later.`;
   drawCompounds('#psychedelics-chart', 'psychedelic-trials', psy, 'Psychedelic trials by start year');
   drawCompounds('#cannabinoids-chart', 'cannabinoid-trials', can, 'Cannabinoid trials by start year');
 };
@@ -1647,7 +1663,7 @@ const renderRecalls = () => {
   const classI = causes.reduce((n, c) => n + c.I, 0);
   const us = R.countries.find((c) => c.name === 'United States')?.n ?? 0;
   const top = R.firms[0];
-  $('#recalls-dek').textContent = `${pct(classI / R.total)} of the ${exact(R.total)} drug products recalled since ${R.years[0]}, in ${exact(R.events)} recalls, were class I, the most serious. ${capital(causes[0].label)} led the causes, at ${pct(causes[0].share)}, then ${causes[1].label}, ${pct(causes[1].share)}, and ${causes[2].label}, ${pct(causes[2].share)}. Class I recalls were most often for ${severe[0].label}, ${exact(severe[0].I)}, and ${severe[1].label}, ${exact(severe[1].I)}. FDA mandated ${exact(R.mandated)} recalls and firms began the rest. ${pct(us / R.total)} of recalled products came from firms in the United States, then ${andList(R.countries.slice(1, 4).map((c) => c.name))}. ${top.name} recalled the most products, ${exact(top.n)} in ${plural(top.events, 'recall')}. Half of the recalled products reached FDA’s weekly enforcement report within ${R.lag.median} days of the recall starting.`;
+  $('#recalls-dek').textContent = `${pct(classI / R.total)} of the ${exact(R.total)} drug products recalled since ${R.years[0]}, in ${exact(R.events)} recalls, were class I, the most serious. ${capital(causes[0].label)} led the causes, at ${pct(causes[0].share)}, then ${causes[1].label}, ${pct(causes[1].share)}, and ${causes[2].label}, ${pct(causes[2].share)}. Class I recalls were most often for ${severe[0].label}, ${exact(severe[0].I)}, and ${severe[1].label}, ${exact(severe[1].I)}. FDA mandated ${exact(R.mandated)} recalls and firms began the rest. ${pct(us / R.total)} of recalled products came from firms in the United States, then ${andList(R.countries.slice(1, 4).map((c) => c.name))}. ${top.name} recalled the most products, ${exact(top.n)} in ${plural(top.events, 'recall')}. Half of the recalled products reached FDA's weekly enforcement report within ${R.lag.median} days of the recall starting.`;
   stackedArea({
     mount: $('#recall-chart'),
     years: s.years,
@@ -1665,7 +1681,7 @@ const renderRecalls = () => {
     aria: 'Recalled drug products by cause and class',
     describe: (r) => {
       const c = causes.find((x) => x.key === r.key);
-      return tipLines(plural(c.n, 'product'), c.label, `${pct(c.share)} of recalls; class I ${exact(c.I)}, II ${exact(c.II)}, III ${exact(c.III)}`);
+      return tipLines(plural(c.n, 'product'), c.label, `${pct(c.share)} of recalls`, `class I ${exact(c.I)}, II ${exact(c.II)}, III ${exact(c.III)}`);
     },
   });
   attachData('#recall-cause-chart', 'recall-causes', ['Cause', 'Products', 'Class I', 'Class II', 'Class III'], causes.map((c) => [c.label, c.n, c.I, c.II, c.III]));
@@ -1708,7 +1724,7 @@ const renderNitrosamines = () => {
   const others = N.recalls.drugs.filter((d) => d.group === 'other').slice(0, 3).map((d) => d.name);
   const cats = potencyCategories(snapshot);
   const loosest = [...N.interim].sort((a, b) => b.limit - a.limit)[0];
-  $('#nitrosamines-dek').textContent = `The recalls came in waves: sartans, ${exact(sar.n)} products ${years(sar)}; ranitidine and nizatidine, ${exact(h2.n)} ${years(h2)}; metformin, ${exact(met.n)} ${years(met)}; and varenicline, ${exact(vare.n)} ${years(vare)}. Since then most have been other drugs, led by ${andList(others)}, for nitrosamines that carry the drug’s own structure. FDA’s table puts ${exact(cats[0].n)} of its ${exact(N.limits.length)} drug-specific nitrosamines in category 1, ${CPCA[1]} ng a day, and ${exact(cats[3].n + cats[4].n)} in categories 4 and 5, ${exact(CPCA[4])} ng. ${capital(numberWord(N.interim.length))} more have interim limits until ${day(loosest.until)}, up to ${exact(loosest.limit)} ng a day for ${loosest.source}.`;
+  $('#nitrosamines-dek').textContent = `Four groups of drugs hold most of the recalls. Sartans account for ${exact(sar.n)} products ${years(sar)}, ranitidine and nizatidine for ${exact(h2.n)} ${years(h2)}, metformin for ${exact(met.n)} ${years(met)} and varenicline for ${exact(vare.n)} ${years(vare)}. Most of the later recalls are of other drugs, led by ${andList(others)}, for nitrosamines that carry the drug's own structure. FDA's table puts ${exact(cats[0].n)} of its ${exact(N.limits.length)} drug-specific nitrosamines in category 1, ${CPCA[1]} ng a day, and ${exact(cats[3].n + cats[4].n)} in categories 4 and 5, ${exact(CPCA[4])} ng. ${capital(numberWord(N.interim.length))} more have interim limits until ${day(loosest.until)}, up to ${exact(loosest.limit)} ng a day for ${loosest.source}.`;
   stackedArea({
     mount: $('#nitro-recall-chart'),
     years: s.years,
@@ -1736,10 +1752,10 @@ const renderNitrosamines = () => {
     rows: sources.map((x) => ({ key: x.source, label: x.source, value: x.n })),
     scale: 'linear',
     labelShare: 0.45,
-    aria: 'Drugs with the most nitrosamine impurities in FDA’s table',
+    aria: "Drugs with the most nitrosamine impurities in FDA's table",
     describe: (row) => {
       const list = N.limits.filter((l) => l.source === row.key);
-      return tipLines(plural(list.length, 'nitrosamine'), row.key, list.slice(0, 4).map((l) => `${l.name}, ${l.limit} ng`).join('; '));
+      return tipLines(plural(list.length, 'nitrosamine'), row.key, list.slice(0, 4).map((l) => `${l.name}, ${l.limit} ng`).join(', '));
     },
   });
   attachData('#ndsri-source-chart', 'nitrosamine-limits', ['Nitrosamine', 'Source', 'Category', 'Acceptable intake ng per day'], N.limits.map((l) => [l.name, l.source, l.category, l.limit]));
@@ -1755,7 +1771,7 @@ const renderShortages = () => {
     rows: v.categories.map((c) => ({ key: c.name, label: lower(c.name), values: { current: c.current, discontinuing: c.discontinuing } })),
     segments: [{ key: 'current', label: 'Current shortage', color: 'var(--s1)' }, { key: 'discontinuing', label: 'To be discontinued', color: 'var(--data)' }],
     labelShare: 0.42,
-    aria: 'Drugs on FDA’s shortage list by therapeutic category',
+    aria: "Drugs on FDA's shortage list by therapeutic category",
     describe: (r) => {
       const c = v.categories.find((x) => x.name === r.key);
       return tipLines(plural(c.current, 'drug'), `in current shortage, ${lower(c.name)}`, `${exact(c.discontinuing)} to be discontinued`);
@@ -1772,7 +1788,7 @@ const renderShortages = () => {
     aria: 'Drugs in current shortage by the year the shortage was first posted',
     describe: (r) => tipLines(plural(r.n, 'drug'), `in current shortage, first posted in ${r.year}`),
   });
-  attachData('#shortage-age-chart', 'shortages-by-year', ['Drug', 'Status', 'First posted', 'Categories', 'Forms', 'Presentations', 'Companies'], snapshot.shortages.drugs.map((d) => [d.name, d.status, d.posted, d.categories.join('; '), d.forms.join('; '), d.presentations, d.companies]));
+  attachData('#shortage-age-chart', 'shortages-by-year', ['Drug', 'Status', 'First posted', 'Categories', 'Forms', 'Presentations', 'Companies'], snapshot.shortages.drugs.map((d) => [d.name, d.status, d.posted, d.categories.join(', '), d.forms.join(', '), d.presentations, d.companies]));
 };
 
 const renderExcipients = () => {
@@ -1780,7 +1796,7 @@ const renderExcipients = () => {
   const [r1, r2] = E.routes;
   const [t1, t2, t3] = E.top;
   const [h1, h2] = E.oralTablet;
-  $('#excipients-dek').textContent = `For each inactive ingredient the database gives the most FDA has accepted per dose unit in each route and dosage form. ${capital(lower(r1.route))} use has ${exact(r1.entries)} entries for ${exact(r1.ingredients)} ingredients, and ${lower(r2.route)} ${exact(r2.entries)} for ${exact(r2.ingredients)}. ${capital(lower(t1.name))} has the most entries, ${exact(t1.entries)} across ${plural(t1.routes, 'route')}, then ${lower(t2.name)} and ${lower(t3.name)}. The largest amount accepted in an oral tablet is ${exact(h1.amount)} mg of ${lower(h1.name)}, then ${exact(h2.amount)} mg of ${lower(h2.name)}. ${exact(E.withMde)} entries also give a maximum daily exposure.`;
+  $('#excipients-dek').textContent = `For each inactive ingredient the database lists the most FDA has accepted per dose unit in each route and dosage form. ${capital(lower(r1.route))} use has ${exact(r1.entries)} entries for ${exact(r1.ingredients)} ingredients, and ${lower(r2.route)} ${exact(r2.entries)} for ${exact(r2.ingredients)}. ${capital(lower(t1.name))} has the most entries, ${exact(t1.entries)} across ${plural(t1.routes, 'route')}, then ${lower(t2.name)} and ${lower(t3.name)}. The largest amount accepted in an oral tablet is ${exact(h1.amount)} mg of ${lower(h1.name)}, then ${exact(h2.amount)} mg of ${lower(h2.name)}. ${exact(E.withMde)} entries also carry a maximum daily exposure.`;
   const routes = E.routes.slice(0, 20);
   dotplot({
     mount: $('#iid-route-chart'),
@@ -1815,7 +1831,7 @@ const renderLimits = () => {
   const g = elementGrid();
   const cr = METALS.rows.find((r) => r.el === 'Cr');
   const inhaledLowest = METALS.rows.filter((r) => r.inhalation < r.parenteral && r.inhalation < r.oral).length;
-  $('#limits-dek').textContent = `Class 1 solvents, carcinogens or environmental hazards such as benzene, are to be avoided. Class 2 solvents are held to a permitted daily exposure, from ${lowest} mg a day for ${andList(tight)} to ${highest.pde} mg for ${highest.name}; the ${exact(SOLVENTS.class3.length)} class 3 solvents may reach ${SOLVENTS.class3Pde} mg a day, and ${exact(SOLVENTS.noData.length)} more lack the data to set any limit. For ${exact(inhaledLowest)} of the ${exact(METALS.rows.length)} elements, inhalation has the lowest limit: chromium may reach ${exact(cr.oral)} µg a day by mouth but ${exact(cr.inhalation)} µg inhaled.`;
+  $('#limits-dek').textContent = `Class 1 solvents, carcinogens or environmental hazards such as benzene, are to be avoided. Class 2 solvents are held to a permitted daily exposure, from ${lowest} mg a day for ${andList(tight)} to ${highest.pde} mg for ${highest.name}. The ${exact(SOLVENTS.class3.length)} class 3 solvents may reach ${SOLVENTS.class3Pde} mg a day, and ${exact(SOLVENTS.noData.length)} more lack the data to set any limit. For ${exact(inhaledLowest)} of the ${exact(METALS.rows.length)} elements, inhalation has the lowest limit. Chromium may reach ${exact(cr.oral)} µg a day by mouth and ${exact(cr.inhalation)} µg inhaled.`;
   const solvents = [...SOLVENTS.class1.map((s) => ({ ...s, cls: 1 })), ...c2.map((s) => ({ ...s, cls: 2 }))].sort((a, b) => a.ppm - b.ppm || a.name.localeCompare(b.name));
   dotplot({
     mount: $('#solvent-chart'),
@@ -1870,7 +1886,7 @@ const renderNovel = () => {
   const firstMab = years[mab.values.findIndex((v) => v > 0)];
   const recent = yearsBetween(years, last - 4);
   const mabShare = recent.reduce((n, j) => n + mab.values[j], 0) / recent.reduce((n, j) => n + totals[j], 0);
-  $('#novel-dek').textContent = `Drugs@FDA records a mean of ${decimal(mean(1980, 1991), 1)} novel approvals a year in 1980 to 1991, ${decimal(mean(1993, 2009), 1)} in 1993 to 2009, after the 1992 Prescription Drug User Fee Act began funding review, and ${decimal(mean(2010, last), 1)} since 2010; the most in one year was ${exact(totals[peak])}, in ${years[peak]}. Antibodies, which it first lists in ${firstMab}, made up ${pct(mabShare)} of novel approvals in ${last - 4} to ${last}.`;
+  $('#novel-dek').textContent = `Drugs@FDA records a mean of ${decimal(mean(1980, 1991), 1)} novel approvals a year in 1980 to 1991, ${decimal(mean(1993, 2009), 1)} in 1993 to 2009, after the 1992 Prescription Drug User Fee Act began funding review, and ${decimal(mean(2010, last), 1)} since 2010. The most in one year was ${exact(totals[peak])}, in ${years[peak]}. Antibodies, which it first lists in ${firstMab}, made up ${pct(mabShare)} of novel approvals in ${last - 4} to ${last}.`;
   stackedArea({
     mount: $('#novel-chart'),
     years,
@@ -1890,7 +1906,7 @@ const renderCalendar = () => {
   const latest = snapshot.approvals.latest;
   const year = latest[0]?.date.slice(0, 4) ?? '';
   const weekend = of('Sat or Sun');
-  $('#calendar-dek').textContent = `Of the ${exact(total)} novel approvals since ${c.from}, ${exact(of('Fri'))} came on a Friday, ${pct(of('Fri') / total)}, against ${exact(of('Mon'))} on a Monday; ${weekend ? `${numberWord(weekend)} fell on a weekend` : 'none fell on a weekend'}. December brought ${exact(months[11].n)}, ${decimal(months[11].n / average, 1)} times the average month, and ${fewest.name} the fewest, ${exact(fewest.n)}.`;
+  $('#calendar-dek').textContent = `Of the ${exact(total)} novel approvals since ${c.from}, ${exact(of('Fri'))} came on a Friday, ${pct(of('Fri') / total)}, against ${exact(of('Mon'))} on a Monday. ${weekend ? `${capital(numberWord(weekend))} fell on a weekend` : 'None fell on a weekend'}. December brought ${exact(months[11].n)}, ${decimal(months[11].n / average, 1)} times the average month, and ${fewest.name} the fewest, ${exact(fewest.n)}.`;
   columns({
     mount: $('#weekday-chart'),
     rows: c.weekdays,
@@ -1910,10 +1926,10 @@ const renderCalendar = () => {
     aria: 'Novel approvals since 1990 by month',
     describe: (r) => {
       const names = latest.filter((n) => Number(n.date.slice(5, 7)) === months.indexOf(r) + 1).map((n) => titleCase(n.name));
-      return tipLines(plural(r.n, 'approval'), `${r.name}, since ${c.from}`, names.length ? `${year}: ${names.join(', ')}` : `none in ${year}`);
+      return tipLines(plural(r.n, 'approval'), `${r.name}, since ${c.from}`, names.length ? `${year}: ${names.join(', ')}` : year ? `none in ${year}` : null);
     },
   });
-  attachData('#month-chart', 'approvals-by-month', ['Month', 'Approvals', `Approved in ${year}`], months.map((m, i) => [m.name, m.n, latest.filter((n) => Number(n.date.slice(5, 7)) === i + 1).map((n) => titleCase(n.name)).join('; ')]));
+  attachData('#month-chart', 'approvals-by-month', ['Month', 'Approvals', year ? `Approved in ${year}` : 'Approved in the latest year'], months.map((m, i) => [m.name, m.n, latest.filter((n) => Number(n.date.slice(5, 7)) === i + 1).map((n) => titleCase(n.name)).join(', ')]));
 };
 
 const renderPaths = () => {
@@ -1923,7 +1939,7 @@ const renderPaths = () => {
   const half = p.years[p.orphan.findIndex((v) => v >= 0.5)];
   const points = (values) => p.years.map((x, j) => ({ x, y: values[j] }));
   const marks = { 1992: 'user fees', 2012: 'breakthrough' };
-  $('#paths-dek').textContent = `In ${last}, ${pct(p.priority[i])} of novel approvals had priority review, which FDA gives drugs that could markedly improve the treatment of serious conditions, and ${pct(p.orphan[i])} carried an orphan designation, for diseases affecting fewer than 200,000 people in the United States.${half ? ` Orphan drugs first made up half of a year’s novel approvals in ${half}.` : ''}`;
+  $('#paths-dek').textContent = `In ${last}, ${pct(p.priority[i])} of novel approvals had priority review, which FDA grants to drugs that could markedly improve the treatment of serious conditions, and ${pct(p.orphan[i])} carried an orphan designation, for diseases affecting fewer than 200,000 people in the United States.${half ? ` Orphan drugs first made up half of a year's novel approvals in ${half}.` : ''}`;
   curves({
     mount: $('#paths-chart'),
     series: [{ label: 'priority review', color: 'var(--s1)', points: points(p.priority) }, { label: 'orphan designation', color: 'var(--s4)', points: points(p.orphan) }],
@@ -1945,16 +1961,16 @@ const renderEma = () => {
   const f = E.flags;
   const l = E.lag;
   const sorted = [...l.lags].sort((a, b) => a - b);
-  $('#ema-dek').textContent = `EMA has authorised ${exact(f.authorised)} human medicines through its centralised procedure since 1995, ${exact(f.generic)} of them generics and ${exact(f.biosimilar)} biosimilars, and refused ${exact(f.refused)}. ${exact(f.conditional)} were authorised conditionally, ${exact(f.exceptional)} under exceptional circumstances, ${exact(f.accelerated)} after accelerated assessment and ${exact(f.prime)} with PRIME support. Of the ${exact(l.matched)} substances both agencies approved as new since ${l.since}, FDA came first with ${exact(l.fdaFirst)} and EMA with ${exact(l.emaFirst)}; the middle half of the gaps run from ${minus(quantile(sorted, 0.25))} to ${minus(quantile(sorted, 0.75))} months.`;
+  $('#ema-dek').textContent = `EMA has authorized ${exact(f.authorised)} human medicines through its centralized procedure since 1995, ${exact(f.generic)} of them generics and ${exact(f.biosimilar)} biosimilars, and refused ${exact(f.refused)}. ${exact(f.conditional)} were authorized conditionally, ${exact(f.exceptional)} under exceptional circumstances, ${exact(f.accelerated)} after accelerated assessment and ${exact(f.prime)} with PRIME support. Of the ${exact(l.matched)} substances both agencies approved as new since ${l.since}, FDA came first with ${exact(l.fdaFirst)} and EMA with ${exact(l.emaFirst)}. The middle half of the gaps run from ${minus(quantile(sorted, 0.25))} to ${minus(quantile(sorted, 0.75))} months.`;
   stackedArea({
     mount: $('#ema-chart'),
     years: s.years,
     series: s.series.map((x) => ({
       key: x.key, label: x.label, color: EMA_COLORS[x.key], values: x.values,
     })),
-    aria: 'Medicines authorised through EMA’s centralised procedure each year by kind',
+    aria: "Medicines authorized through EMA's centralized procedure each year by kind",
   });
-  attachData('#ema-chart', 'eu-authorisations', ['Year', ...s.series.map((x) => x.label)], s.years.map((y, j) => [y, ...s.series.map((x) => x.values[j])]));
+  attachData('#ema-chart', 'eu-authorizations', ['Year', ...s.series.map((x) => x.label)], s.years.map((y, j) => [y, ...s.series.map((x) => x.values[j])]));
   const bins = lagBins(snapshot, -60, 120, 6);
   const counts = bins.map((b) => b.n);
   const every = $('#lag-chart').clientWidth < 520 ? 48 : 24;
@@ -1974,7 +1990,7 @@ const renderEma = () => {
       return x.from % every === 0 ? minus(x.from, 0) : null;
     },
     tickEvery: 1,
-    aria: 'Months from FDA’s first approval of a new substance to its first EU authorisation',
+    aria: "Months from FDA's first approval of a new substance to its first EU authorisation",
     describe: (j) => tipLines(plural(bins[j].n, 'substance'), span(bins[j])),
   });
   attachData('#lag-chart', 'fda-ema-gap', ['From months', 'To months', 'Substances'], bins.map((b) => [Number.isFinite(b.from) ? b.from : 'earlier', Number.isFinite(b.to) ? b.to : 'later', b.n]));
@@ -2004,7 +2020,7 @@ const renderGenerics = () => {
   const maxYear = g.years[g.counts.indexOf(max)];
   const ab = o.te.codes.find((c) => c.code === 'AB')?.n ?? 0;
   const top = o.copied[0];
-  $('#generics-dek').textContent = `FDA approved ${exact(g.counts.at(-1))} generic applications in ${g.years.at(-1)}, against ${exact(g.counts[0])} in ${g.years[0]}, the first year of the Hatch–Waxman pathway; the most were ${exact(max)}, in ${maxYear}. ${exact(g.tentative)} more hold tentative approval, ready but for patents or exclusivity still in force. Of the ${exact(o.te.rx)} prescription products in the Orange Book, ${pct(ab / o.te.rx)} are rated AB, shown bioequivalent to their reference. The most-copied drug is ${lower(top.ingredient)} (${formOf(top.form)}), with ${exact(top.andas)} generics on the market.`;
+  $('#generics-dek').textContent = `FDA approved ${exact(g.counts.at(-1))} generic applications in ${g.years.at(-1)}, against ${exact(g.counts[0])} in ${g.years[0]}, the first year of the Hatch–Waxman pathway. The most were ${exact(max)}, in ${maxYear}. ${exact(g.tentative)} more hold tentative approval, and wait on patents or exclusivity still in force. Of the ${exact(o.te.rx)} prescription products in the Orange Book, ${pct(ab / o.te.rx)} are rated AB, shown bioequivalent to their reference. The most-copied drug is ${lower(top.ingredient)} (${formOf(top.form)}), with ${exact(top.andas)} generics on the market.`;
   const rows = g.years.map((year, i) => ({ year, n: g.counts[i] }));
   columns({
     mount: $('#anda-chart'),
@@ -2050,7 +2066,7 @@ const renderPatents = () => {
   const peakYear = years.reduce((a, b) => (o.expiry[b] > o.expiry[a] ? b : a));
   const held = (code) => o.exclusivity.find((e) => e.code === code)?.n ?? 0;
   const [t1, t2] = o.top;
-  $('#patents-dek').textContent = `Of the ${exact(o.patents)} patents listed, ${exact(o.substance)} claim the drug substance, ${exact(o.product)} the drug product and ${exact(o.use)} a method of use; one patent can claim more than one. ${titleCase(t1.name)} lists ${exact(t1.patents)} and ${titleCase(t2.name)} ${exact(t2.patents)}. ${exact(o.expiry[nextYear] ?? 0)} patents expire in ${nextYear}, and ${peakYear} has the most, ${exact(o.expiry[peakYear])}. Orphan drug exclusivity, seven years, is held by ${exact(held('ODE'))} applications, and new chemical entity exclusivity, five years, by ${exact(held('NCE'))}.`;
+  $('#patents-dek').textContent = `Of the ${exact(o.patents)} patents listed, ${exact(o.substance)} claim the drug substance, ${exact(o.product)} the drug product and ${exact(o.use)} a method of use. One patent can claim more than one of these. ${titleCase(t1.name)} lists ${exact(t1.patents)} and ${titleCase(t2.name)} ${exact(t2.patents)}. ${exact(o.expiry[nextYear] ?? 0)} patents expire in ${nextYear}, and ${peakYear} has the most, ${exact(o.expiry[peakYear])}. Orphan drug exclusivity, which runs seven years, is held by ${exact(held('ODE'))} applications, and new chemical entity exclusivity, five years, by ${exact(held('NCE'))}.`;
   const repeated = new Set(o.top.map((t) => t.name).filter((n, i, all) => all.indexOf(n) !== i));
   dotplot({
     mount: $('#patent-chart'),
@@ -2094,8 +2110,8 @@ const renderBiosimilars = () => {
   const inLast = y.counts[y.years.indexOf(lastFull)] ?? 0;
   const max = Math.max(...y.counts);
   const peaks = y.years.filter((_, i) => y.counts[i] === max);
-  const most = inLast === max ? `, ${peaks.length > 1 ? `as many as in ${andList(peaks.filter((p) => p !== lastFull).map(String))} and` : ''} the most in any year` : `; the most in one year was ${exact(max)}, in ${andList(peaks.map(String))}`;
-  $('#biosimilars-dek').textContent = `FDA approved its first biosimilar, ${first.name}, in ${first.date.slice(0, 4)}, and ${exact(inLast)} in ${lastFull}${most}. ${capital(refs[0].inn)} has ${exact(refs[0].n)} biosimilars and ${refs[1].inn} ${exact(refs[1].n)}; ${exact(refs.length)} molecules have at least one.`;
+  const most = inLast === max ? `, ${peaks.length > 1 ? `as many as in ${andList(peaks.filter((p) => p !== lastFull).map(String))} and` : ''} the most in any year` : `. The most in one year was ${exact(max)}, in ${andList(peaks.map(String))}`;
+  $('#biosimilars-dek').textContent = `FDA approved its first biosimilar, ${first.name}, in ${first.date.slice(0, 4)}, and ${exact(inLast)} in ${lastFull}${most}. ${capital(refs[0].inn)} has ${exact(refs[0].n)} biosimilars and ${refs[1].inn} ${exact(refs[1].n)}. ${exact(refs.length)} molecules have at least one.`;
   const rows = y.years.map((year, i) => ({ year, n: y.counts[i] }));
   columns({
     mount: $('#biosimilar-chart'),
@@ -2118,21 +2134,21 @@ const renderBiosimilars = () => {
     aria: 'Molecules with the most FDA-approved biosimilars',
     describe: (row) => {
       const r = refs.find((x) => x.inn === row.key);
-      return tipLines(plural(r.n, 'biosimilar'), r.inn, `copying ${r.products.join('; ')}`);
+      return tipLines(plural(r.n, 'biosimilar'), r.inn, `copying ${r.products.join(', ')}`);
     },
   });
-  attachData('#biosimilar-ref-chart', 'biosimilars-by-molecule', ['Molecule', 'Biosimilars', 'Reference products'], refs.map((r) => [r.inn, r.n, r.products.join('; ')]));
+  attachData('#biosimilar-ref-chart', 'biosimilars-by-molecule', ['Molecule', 'Biosimilars', 'Reference products'], refs.map((r) => [r.inn, r.n, r.products.join(', ')]));
 };
 
 const decode = () => {
   const value = $('#decoder-input').value;
   if (!value.trim()) {
-    fill('#decoder-out', h('p', { class: 'none' }, 'Type an identifier, or pick an example below.'));
+    fill('#decoder-out');
     return;
   }
   const hit = identify(value, { atc: snapshot.chembl.atc });
   if (!hit) {
-    fill('#decoder-out', h('p', { class: 'none' }, `No match for “${value.trim()}”.`));
+    fill('#decoder-out', h('p', { class: 'none' }, `No match for ${value.trim()}.`));
     return;
   }
   const known = EXAMPLES.find((e) => identify(e.id)?.id === hit.id)?.is;
@@ -2196,7 +2212,7 @@ const DATA_SOURCES = [
 
 const renderSources = () => {
   const host = (url) => new URL(url).hostname.replace(/^www\./, '');
-  const item = (title, url) => h('li', { 'data-search': `${title} ${url}` }, ext(url, title), ' ', h('small', {}, host(url)));
+  const item = (title, url) => h('li', { class: 'row', 'data-search': `${title} ${url}` }, rowLink(url, title), ' ', h('small', {}, host(url)));
   const group = (title, items) => h('div', { class: 'srcgroup' }, h('h3', {}, title), h('ul', {}, items));
   const titled = (g) => Object.entries(SOURCES).filter(([key]) => SOURCE_TITLES[key]?.[0] === g).map(([key, url]) => item(SOURCE_TITLES[key][1], url));
   fill('#source-list',
@@ -2204,20 +2220,34 @@ const renderSources = () => {
     ...SOURCE_GROUPS.map((g) => [g, titled(g)]).filter(([, items]) => items.length).map(([g, items]) => group(g, items)));
   const when = day(snapshot.generated);
   fill('#data-use',
-    'Every number on this page, as of ', when, ', is in ', h('a', { href: 'snapshot.json', download: '' }, 'snapshot.json'),
-    '. The code and the weekly rebuild are on ', ext(REPO, 'GitHub'),
+    'The data of this page is in ', h('a', { href: 'snapshot.json', download: '' }, 'snapshot.json'),
+    ', and the code is on ', ext(REPO, 'GitHub'),
     `. Cite as: Molecule/Medicine in Numbers, snapshot of ${when}. ${SITE}`);
   fill('#foot',
-    h('p', {}, `Built from public ChEMBL, GtoPdb, PDB, GPCRdb, ClinVar, HGNC, NCI, ClinicalTrials.gov, FDA, openFDA and EMA data. Snapshot ${snapshot.generated.slice(0, 16).replace('T', ' ')} UTC. Not an official FDA, EMA, NIH, EMBL-EBI or WHO site.`),
-    h('p', { class: 'made' }, 'Made by a person, with help from AI tools. Every line, chart and figure was reviewed before publishing; the numbers now refresh on their own each Sunday.'));
+    h('p', {}, 'Not an official FDA, EMA, NIH, EMBL-EBI or WHO site.'),
+    h('p', { class: 'made' }, 'Made by a person, with help from AI tools. Every line, chart and figure was reviewed before publishing. The numbers update on their own every Sunday.'));
 };
 
-const SEARCHABLE = ['#source-list li', '.fig details.data tbody tr'];
+const SEARCHABLE = ['#source-list li', '.prose li', '.fig details.data tbody tr'];
+
+const applySections = () => {
+  const filtered = state.query.trim() !== '';
+  const hit = (sec) => SEARCHABLE.some((sel) => $$(sel, sec).some((n) => !n.hidden));
+  $$('main > section.story').forEach((sec) => { sec.hidden = filtered ? !hit(sec) : !inLens(sec.dataset.lens, state.lens); });
+  for (const ch of $$('main > .chapter')) {
+    const members = [];
+    for (let n = ch.nextElementSibling; n && !n.classList.contains('chapter'); n = n.nextElementSibling) members.push(n);
+    ch.hidden = members.every((n) => n.hidden);
+  }
+  $$('#jump a').forEach((a) => { a.hidden = $(`#${a.dataset.for}`).hidden; });
+  $('#none').hidden = !filtered || $$('main > section.story').some((sec) => !sec.hidden);
+};
 
 const applySearch = () => {
   for (const sel of SEARCHABLE) {
     for (const node of $$(sel)) node.hidden = !matches(node.dataset.search ?? node.textContent, state.query);
   }
+  applySections();
 };
 
 let searchTimer;
@@ -2229,29 +2259,8 @@ const onSearch = (event) => {
   }, 120);
 };
 
-const THEME_KEY = 'molecule-medicine-theme';
-const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-const theme = () => document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
-
-const store = {
-  get: (key) => {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  set: (key, value) => {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      return false;
-    }
-    return true;
-  },
-};
-
 const drawCharts = () => {
+  tip.hide();
   renderApproved();
   renderDruglike();
   renderProperties();
@@ -2303,39 +2312,10 @@ const drawCharts = () => {
   applySearch();
 };
 
-const paintTheme = () => {
-  $('#theme').textContent = theme() === 'dark' ? 'Light' : 'Dark';
-  $('#theme').setAttribute('aria-pressed', String(theme() === 'dark'));
-};
-
-const initTheme = () => {
-  const saved = store.get(THEME_KEY);
-  if (saved) document.documentElement.dataset.theme = saved;
-  paintTheme();
-  darkQuery.addEventListener('change', () => {
-    paintTheme();
-    drawCharts();
-  });
-  $('#theme').addEventListener('click', () => {
-    const next = theme() === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = next;
-    store.set(THEME_KEY, next);
-    paintTheme();
-    drawCharts();
-  });
-};
-
 const applyLens = (lens, push) => {
   state.lens = lens;
   $$('#lenses button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lens === lens)));
-  $$('main > section.story').forEach((sec) => { sec.hidden = !inLens(sec.dataset.lens, lens); });
-  for (const ch of $$('main > .chapter')) {
-    const members = [];
-    for (let n = ch.nextElementSibling; n && !n.classList.contains('chapter'); n = n.nextElementSibling) members.push(n);
-    ch.hidden = members.every((n) => n.hidden);
-  }
-  $$('#jump a').forEach((a) => { a.hidden = $(`#${a.dataset.for}`).hidden; });
-  $('#lens-hint').textContent = LENSES.find((l) => l.id === lens).hint;
+  applySections();
   if (push) {
     history.replaceState(null, '', `${location.pathname}${lensSearch(location.search, lens)}${location.hash}`);
     drawCharts();
@@ -2343,7 +2323,7 @@ const applyLens = (lens, push) => {
 };
 
 const renderLenses = () => {
-  fill('#lenses', ...LENSES.map((l) => h('button', { type: 'button', 'data-lens': l.id, 'aria-pressed': 'false', title: l.hint }, l.label)));
+  fill('#lenses', ...LENSES.map((l) => h('button', { type: 'button', 'data-lens': l.id, 'aria-pressed': 'false' }, l.label)));
   fill('#jump', ...$$('main > .chapter, main > section[data-nav]').map((n) => (n.classList.contains('chapter')
     ? h('a', { href: `#${n.id}`, 'data-for': n.id, class: 'jump-ch' }, $('.chapter-title', n).textContent)
     : h('a', { href: `#${n.id}`, 'data-for': n.id }, n.dataset.nav))));
@@ -2365,16 +2345,16 @@ const onResize = () => {
 };
 
 const init = () => {
-  initTheme();
   renderLenses();
   renderHead();
   renderLede();
   renderDecoder();
   renderSources();
   initTheory();
+  $('main').removeAttribute('aria-busy');
   drawCharts();
   applyLens(readLens(location.search), false);
-  observeFigures();
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   lastWidth = window.innerWidth;
   window.addEventListener('resize', onResize);
   $('#q').addEventListener('input', onSearch);

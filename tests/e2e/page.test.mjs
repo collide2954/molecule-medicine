@@ -56,7 +56,7 @@ const CHAPTERS = {
   trials: ['registry', 'design', 'reporting', 'attrition', 'psychedelics'],
   manufacturing: ['recalls', 'nitrosamines', 'shortages', 'excipients', 'limits'],
   approvals: ['novel', 'calendar', 'paths', 'ema', 'generics', 'patents', 'biosimilars'],
-  reference: ['decoder', 'sources'],
+  reference: ['decoder', 'readme', 'sources'],
 };
 
 const slide = (page, sel, value) => page.$eval(sel, (el, v) => {
@@ -71,19 +71,19 @@ before(async () => {
 });
 
 after(async () => {
-  await browser.close();
-  server.close();
+  await browser?.close();
+  server?.close();
 });
 
 test('loads without errors, leads with the activities in ChEMBL and states every finding', async () => {
   const { page, errors } = await open();
   assert.equal(await page.title(), 'Molecule/Medicine in Numbers');
-  assert.equal((await page.textContent('.wordmark')).replace(/\s+/g, ' ').trim(), 'MOLECULE/MEDICINE in numbers');
-  assert.equal((await page.textContent('[data-hero="activities"]')).trim(), exact(snapshot.chembl.activities));
+  assert.equal((await page.textContent('.wordmark')).replace(/\s+/g, ' ').trim(), 'Molecule/Medicine in Numbers');
+  assert.equal((await page.textContent('[data-stat="activities"]')).trim(), exact(snapshot.chembl.activities));
   const f = findings(snapshot);
   for (const node of await page.$$('[data-finding]')) {
     const key = await node.getAttribute('data-finding');
-    assert.equal((await node.textContent()).trim(), f[key], key);
+    assert.equal((await node.textContent()).trim(), `${f[key]}.`, key);
   }
   assert.equal(await page.locator('[data-finding]').count(), Object.keys(f).length);
   assert.ok(await page.locator('#ticker div').count() >= 6);
@@ -159,7 +159,7 @@ test('atom, handedness and name charts cover elements, decades and stems', async
   assert.equal(await page.locator('#fluorine-chart path.line').count(), 2);
   assert.ok(await page.locator('#chirality-chart [data-row]').count() >= 6);
   assert.equal(await page.locator('#chirality-chart .legend li').count(), 3);
-  assert.ok(await page.locator('#stereocentre-chart [data-k]').count() >= 8);
+  assert.ok(await page.locator('#stereocenter-chart [data-k]').count() >= 8);
   assert.equal(await page.locator('#stem-chart [data-row]').count(), 25);
   await page.hover(`#stem-chart [data-row="${stemCounts(snapshot)[0].stem}"]`);
   assert.match(await page.textContent('#tip'), /monoclonal antibodies/);
@@ -421,7 +421,7 @@ test('recall charts stack recalls by class, split causes by class and rank recal
   await page.close();
 });
 
-test('nitrosamine charts stack recalls by drug and count FDA’s intake limits by potency category', async () => {
+test("nitrosamine charts stack recalls by drug and count FDA's intake limits by potency category", async () => {
   const { page } = await open();
   assert.equal(await page.locator('#nitro-recall-chart path.area').count(), 5);
   assert.equal(await page.locator('#cpca-chart [data-row]').count(), 5);
@@ -478,7 +478,7 @@ test('generic and patent charts count applications, equivalence codes, patents a
   await page.close();
 });
 
-test('biosimilar charts count FDA’s biosimilars by year and by the molecule they copy', async () => {
+test("biosimilar charts count FDA's biosimilars by year and by the molecule they copy", async () => {
   const { page } = await open();
   assert.ok(await page.locator('#biosimilar-chart [data-year]').count() >= 10);
   assert.ok(await page.locator('#biosimilar-ref-chart [data-row]').count() >= 10);
@@ -539,14 +539,6 @@ test('a lens in the URL is applied on load and hides empty parts', async () => {
   const { page } = await open({ search: '?lens=genomics' });
   assert.equal(await page.isVisible('[data-chapter="molecules"]'), false);
   assert.equal(await page.getAttribute('#lenses button[data-lens="genomics"]', 'aria-pressed'), 'true');
-  await page.close();
-});
-
-test('theme toggle flips the color scheme', async () => {
-  const { page } = await open();
-  const initial = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  await page.click('#theme');
-  assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), initial);
   await page.close();
 });
 
@@ -683,7 +675,7 @@ test('shared links get a title, description and preview image', async () => {
   const { page } = await open();
   const meta = (sel) => page.getAttribute(sel, 'content');
   assert.equal(await meta('meta[property="og:title"]'), 'Molecule/Medicine in Numbers');
-  assert.match(await meta('meta[property="og:image:alt"]'), /^Molecule\/Medicine in Numbers: /);
+  assert.match(await meta('meta[property="og:image:alt"]'), /^The page Molecule\/Medicine in Numbers, /);
   assert.ok((await meta('meta[property="og:description"]')).length > 40);
   assert.equal(await meta('meta[property="og:url"]'), 'https://collide2954.github.io/molecule-medicine/');
   assert.equal(await meta('meta[property="og:image"]'), 'https://collide2954.github.io/molecule-medicine/og.png');
@@ -704,10 +696,3 @@ test('the footer says AI helped and that a person reviewed the work', async () =
   await page.close();
 });
 
-test('figures animate in when scrolled into view', async () => {
-  const { page } = await open({ motion: 'no-preference' });
-  assert.equal(await page.locator('#atc .fig.in').count(), 0);
-  await page.locator('#atc-chart').scrollIntoViewIfNeeded();
-  await page.waitForSelector('#atc .fig.in');
-  await page.close();
-});
