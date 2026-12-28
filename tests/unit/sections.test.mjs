@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickSections, runSections, diffCounts, toModule } from '../../scripts/sections.mjs';
+import { emptied, pickSections, runSections, diffCounts, toModule } from '../../scripts/sections.mjs';
 
 test('toModule writes one top-level key per line and one record per line of each top-level list', () => {
   const text = toModule({ generated: '2026-11-08', drugs: [{ id: 'CHEMBL25', p: { mw: 180.16 } }, { id: 'CHEMBL3' }], chembl: { release: 'ChEMBL_37', counts: [1, 2] } });
@@ -59,6 +59,18 @@ test('pickSections passes the names it knows and refuses a name it does not', ()
 
 test('a failing section with nothing to fall back on throws', async () => {
   await assert.rejects(runSections({ chembl: async () => { throw new Error('gone'); } }, { now: NOW, log: quiet }), /chembl: gone/);
+});
+
+test('a section that loses all of its values counts as failed', async () => {
+  const before = { date: '2026-10-25', classes: { rare: 900, common: 20, unknown: 7 }, disorders: 927 };
+  const after = { date: null, classes: {}, disorders: 0 };
+  const previous = { generated: '2026-11-01T06:17:00.000Z', a: before };
+  const out = await runSections({ a: async () => after }, { now: NOW, previous, ...quiet });
+  assert.deepEqual(out.a, before);
+  assert.match(out.failed[0].error, /a\.classes had values last time and is empty now/);
+  assert.equal(emptied({ n: 120 }, { n: 0 }), 'n');
+  assert.equal(emptied({ n: 3 }, { n: 0 }), null);
+  assert.equal(emptied(undefined, after), null);
 });
 
 test('named sections rebuild alone and the rest carry over', async () => {
